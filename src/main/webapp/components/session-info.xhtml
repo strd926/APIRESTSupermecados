@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition>
+    <h:panelGroup rendered="false">
+        <div class="session-info-widget">
+            <p:outputPanel id="sessionTimer">
+                <div class="session-timer">
+                    <i class="pi pi-clock" style="color: #{sessionInfoBean.timeIndicatorColor};"></i>
+                    <span class="time-remaining" style="color: #{sessionInfoBean.timeIndicatorColor};">
+                        #{sessionInfoBean.timeRemainingFormatted}
+                    </span>
+                </div>
+                
+                <!-- Advertencia de sesión próxima a expirar -->
+                <p:outputPanel rendered="#{sessionInfoBean.sessionExpiringSoon}">
+                    <div class="session-warning">
+                        <i class="pi pi-exclamation-triangle"></i>
+                        <span>Su sesión expirará pronto</span>
+                        <p:commandButton value="Renovar" 
+                                        action="#{sessionInfoBean.renewSession}"
+                                        update="sessionTimer"
+                                        process="@this"
+                                        styleClass="ui-button-sm ui-button-warning"
+                                        icon="pi pi-refresh"/>
+                    </div>
+                </p:outputPanel>
+            </p:outputPanel>
+            
+            <!-- Auto-actualización cada minuto -->
+            <p:poll interval="60" update="sessionTimer" />
+        </div>
+    </h:panelGroup>
+
+    <style>
+        <![CDATA[
+        .session-info-widget {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            min-width: 200px;
+        }
+        
+        .session-timer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .time-remaining {
+            font-weight: 600;
+        }
+        
+        .session-warning {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #856404;
+        }
+        
+        .session-warning i {
+            color: #f39c12;
+            font-size: 16px;
+        }
+        
+        @media (max-width: 768px) {
+            .session-info-widget {
+                min-width: auto;
+                width: 100%;
+            }
+            
+            .session-warning {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+        }
+        ]]>
+    </style>
+</ui:composition>
+</html>

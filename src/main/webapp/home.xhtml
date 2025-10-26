@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Dashboard - Sistema Clínica Odontológica</ui:define>
+    <ui:define name="content">
+        <h2>🏠 Dashboard - Sistema Clínica Odontológica</h2>
+        
+        <!-- Mensaje de bienvenida personalizado por rol -->
+        <div class="welcome-message">
+            <h:panelGroup rendered="#{securityContext.isAdmin()}">
+                <p:panel header="👨‍💼 Panel de Administrador" styleClass="welcome-panel admin-panel">
+                    <p>Bienvenido, <strong>#{securityContext.currentUserFullName}</strong>. 
+                       Tienes acceso completo al sistema de gestión clínica.</p>
+                </p:panel>
+            </h:panelGroup>
+            
+            <h:panelGroup rendered="#{securityContext.isOdontologo()}">
+                <p:panel header="👨‍⚕️ Panel de Odontólogo" styleClass="welcome-panel doctor-panel">
+                    <p>Bienvenido, <strong>Dr./Dra. #{securityContext.currentUserFullName}</strong>. 
+                       Aquí puedes gestionar tus pacientes y citas.</p>
+                </p:panel>
+            </h:panelGroup>
+            
+            <h:panelGroup rendered="#{securityContext.isRecepcionista()}">
+                <p:panel header="👩‍💻 Panel de Recepcionista" styleClass="welcome-panel receptionist-panel">
+                    <p>Bienvenida, <strong>#{securityContext.currentUserFullName}</strong>. 
+                       Gestiona las citas y la atención a pacientes.</p>
+                </p:panel>
+            </h:panelGroup>
+        </div>
+        
+        <h:form id="frmDashboard">
+            <!-- Mensajes globales -->
+            <p:messages id="msgs" showDetail="true" closable="true" />
+            
+            <!-- Barra de herramientas -->
+            <div class="toolbar-container">
+                <div class="toolbar-actions">
+                    <p:commandButton value="Actualizar Dashboard" 
+                                   icon="pi pi-refresh"
+                                   styleClass="btn-primary"
+                                   action="#{dashboardBean.actualizarDatos}"
+                                   update="frmDashboard"
+                                   onclick="refreshCharts()" />
+                    <p:commandButton value="#{dashboardBean.cargando ? 'Cargando...' : 'Datos en Tiempo Real'}" 
+                                   icon="pi pi-clock"
+                                   styleClass="btn-secondary"
+                                   disabled="#{dashboardBean.cargando}" />
+                </div>
+                <div class="filter-actions">
+                    <p:outputLabel for="fechaInicio" value="Desde:" styleClass="filter-label" />
+                    <p:calendar id="fechaInicio" 
+                              value="#{dashboardBean.fechaInicio}" 
+                              pattern="dd/MM/yyyy"
+                              showOn="button"
+                              styleClass="filter-input" />
+                    
+                    <p:outputLabel for="fechaFin" value="Hasta:" styleClass="filter-label" />
+                    <p:calendar id="fechaFin" 
+                              value="#{dashboardBean.fechaFin}" 
+                              pattern="dd/MM/yyyy"
+                              showOn="button"
+                              styleClass="filter-input" />
+                    
+                    <p:commandButton value="Filtrar" 
+                                   icon="pi pi-filter"
+                                   styleClass="btn-outline-primary"
+                                   action="#{dashboardBean.actualizarDatos}"
+                                   update="frmDashboard"
+                                   onclick="refreshCharts()" />
+                </div>
+            </div>
+            
+            <!-- Tarjetas de métricas principales -->
+            <div class="metrics-grid">
+                <!-- Total Pacientes -->
+                <div class="metric-card">
+                    <div class="metric-icon patients">
+                        <i class="pi pi-users"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.totalPacientes}</div>
+                        <div class="metric-label">Total Pacientes</div>
+                        <div class="metric-sublabel">Registrados en el sistema</div>
+                    </div>
+                </div>
+                
+                <!-- Pacientes Nuevos -->
+                <div class="metric-card">
+                    <div class="metric-icon new-patients">
+                        <i class="pi pi-user-plus"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.pacientesNuevos}</div>
+                        <div class="metric-label">Pacientes Nuevos</div>
+                        <div class="metric-sublabel">Este mes</div>
+                    </div>
+                </div>
+                
+                <!-- Citas Hoy -->
+                <div class="metric-card">
+                    <div class="metric-icon appointments">
+                        <i class="pi pi-calendar"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.citasHoy}</div>
+                        <div class="metric-label">Citas Hoy</div>
+                        <div class="metric-sublabel">Programadas para hoy</div>
+                    </div>
+                </div>
+                
+                <!-- Citas Pendientes -->
+                <div class="metric-card">
+                    <div class="metric-icon pending">
+                        <i class="pi pi-clock"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.citasPendientes}</div>
+                        <div class="metric-label">Citas Pendientes</div>
+                        <div class="metric-sublabel">Por confirmar</div>
+                    </div>
+                </div>
+                
+                <!-- Ingresos del Mes -->
+                <div class="metric-card">
+                    <div class="metric-icon revenue">
+                        <i class="pi pi-money-bill"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">Q#{dashboardBean.ingresosMes}</div>
+                        <div class="metric-label">Ingresos del Mes</div>
+                        <div class="metric-sublabel">Pagos recibidos</div>
+                    </div>
+                </div>
+                
+                <!-- Facturas Pendientes -->
+                <div class="metric-card">
+                    <div class="metric-icon invoices">
+                        <i class="pi pi-file-o"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.facturasPendientes}</div>
+                        <div class="metric-label">Facturas Pendientes</div>
+                        <div class="metric-sublabel">Por cobrar</div>
+                    </div>
+                </div>
+                
+                <!-- Odontólogos Activos -->
+                <div class="metric-card">
+                    <div class="metric-icon doctors">
+                        <i class="pi pi-id-card"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.odontologosActivos}</div>
+                        <div class="metric-label">Odontólogos</div>
+                        <div class="metric-sublabel">Activos</div>
+                    </div>
+                </div>
+                
+                <!-- Tratamientos Disponibles -->
+                <div class="metric-card">
+                    <div class="metric-icon treatments">
+                        <i class="pi pi-cog"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-number">#{dashboardBean.tratamientosDisponibles}</div>
+                        <div class="metric-label">Tratamientos</div>
+                        <div class="metric-sublabel">Disponibles</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Accesos rápidos -->
+            <div class="quick-access-container">
+                <p:panel header="🚀 Accesos Rápidos" styleClass="quick-access-panel">
+                    <div class="quick-access-grid">
+                        <p:commandButton value="Gestionar Pacientes" 
+                                       icon="pi pi-user"
+                                       styleClass="quick-btn patients-btn"
+                                       action="/pacientes.xhtml?faces-redirect=true" />
+                        
+                        <p:commandButton value="Gestión de Citas" 
+                                       icon="pi pi-calendar"
+                                       styleClass="quick-btn appointments-btn"
+                                       action="/citas.xhtml?faces-redirect=true" />
+                        
+                        <p:commandButton value="Facturación" 
+                                       icon="pi pi-money-bill"
+                                       styleClass="quick-btn billing-btn"
+                                       action="/facturas.xhtml?faces-redirect=true" />
+                        
+                        <p:commandButton value="Reportes" 
+                                       icon="pi pi-chart-bar"
+                                       styleClass="quick-btn reports-btn"
+                                       action="/reportes.xhtml?faces-redirect=true" />
+                        
+                        <p:commandButton value="Odontólogos" 
+                                       icon="pi pi-id-card"
+                                       styleClass="quick-btn doctors-btn"
+                                       action="/odontologos.xhtml?faces-redirect=true" />
+                        
+                        <p:commandButton value="Tratamientos" 
+                                       icon="pi pi-cog"
+                                       styleClass="quick-btn treatments-btn"
+                                       action="/tratamientos.xhtml?faces-redirect=true" />
+                    </div>
+                </p:panel>
+            </div>
+            
+            <!-- Gráficas interactivas -->
+            <div class="charts-grid">
+                <!-- Evolución de Citas -->
+                <div class="chart-container">
+                    <p:panel header="📈 Evolución de Citas por Semana" styleClass="chart-panel">
+                        <canvas id="evolucionCitasChart" width="400" height="200"></canvas>
+                    </p:panel>
+                </div>
+                
+                <!-- Ingresos Mensuales -->
+                <div class="chart-container">
+                    <p:panel header="💰 Ingresos Mensuales" styleClass="chart-panel">
+                        <canvas id="ingresosMensualesChart" width="400" height="200"></canvas>
+                    </p:panel>
+                </div>
+                
+                <!-- Tratamientos Más Frecuentes -->
+                <div class="chart-container">
+                    <p:panel header="🦷 Tratamientos Más Frecuentes" styleClass="chart-panel">
+                        <canvas id="tratamientosFrecuentesChart" width="400" height="200"></canvas>
+                    </p:panel>
+                </div>
+                
+                <!-- Actividad por Odontólogo -->
+                <div class="chart-container">
+                    <p:panel header="👨‍⚕️ Actividad por Odontólogo" styleClass="chart-panel">
+                        <canvas id="actividadOdontologosChart" width="400" height="200"></canvas>
+                    </p:panel>
+                </div>
+                
+                <!-- Tendencia de Pacientes Nuevos -->
+                <div class="chart-container full-width">
+                    <p:panel header="📊 Tendencia de Pacientes Nuevos (12 meses)" styleClass="chart-panel">
+                        <canvas id="tendenciaPacientesChart" width="800" height="300"></canvas>
+                    </p:panel>
+                </div>
+            </div>
+        </h:form>
+        
+        <!-- Chart.js CDN -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        
+        <!-- JavaScript para gráficas interactivas -->
+        <script>
+        //<![CDATA[
+            // Variables globales para las gráficas
+            let evolucionChart, ingresosChart, tratamientosChart, actividadChart, tendenciaChart;
+            
+            // Función para refrescar todas las gráficas
+            function refreshCharts() {
+                setTimeout(function() {
+                    if (evolucionChart) evolucionChart.update();
+                    if (ingresosChart) ingresosChart.update();
+                    if (tratamientosChart) tratamientosChart.update();
+                    if (actividadChart) actividadChart.update();
+                    if (tendenciaChart) tendenciaChart.update();
+                }, 500);
+            }
+            
+            document.addEventListener('DOMContentLoaded', function() {
+                // Configuración común para todas las gráficas
+                Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                Chart.defaults.color = '#4a5568';
+                
+                // Gráfica de Evolución de Citas (Línea)
+                const ctxEvolucion = document.getElementById('evolucionCitasChart').getContext('2d');
+                evolucionChart = new Chart(ctxEvolucion, {
+                    type: 'line',
+                    data: {
+                        labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6'],
+                        datasets: [{
+                            label: 'Citas por Semana',
+                            data: [12, 19, 15, 25, 22, 18],
+                            borderColor: 'rgb(75, 192, 192)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            axis: 'x',
+                            intersect: false
+                        }
+                    }
+                });
+                
+                // Gráfica de Ingresos Mensuales (Barras)
+                const ctxIngresos = document.getElementById('ingresosMensualesChart').getContext('2d');
+                ingresosChart = new Chart(ctxIngresos, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+                        datasets: [{
+                            label: 'Ingresos (Q)',
+                            data: [15000, 18000, 22000, 19000, 25000, 21000],
+                            backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                            borderColor: 'rgb(54, 162, 235)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + ': Q' + context.parsed.y.toLocaleString();
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'Q' + value.toLocaleString();
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Gráfica de Tratamientos Más Frecuentes (Pastel)
+                const ctxTratamientos = document.getElementById('tratamientosFrecuentesChart').getContext('2d');
+                tratamientosChart = new Chart(ctxTratamientos, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Limpieza Dental', 'Ortodoncia', 'Endodoncia', 'Cirugía', 'Blanqueamiento'],
+                        datasets: [{
+                            data: [35, 25, 20, 12, 8],
+                            backgroundColor: [
+                                'rgba(255, 99, 132, 0.8)',
+                                'rgba(54, 162, 235, 0.8)',
+                                'rgba(255, 205, 86, 0.8)',
+                                'rgba(75, 192, 192, 0.8)',
+                                'rgba(153, 102, 255, 0.8)'
+                            ],
+                            borderColor: [
+                                'rgba(255, 99, 132, 1)',
+                                'rgba(54, 162, 235, 1)',
+                                'rgba(255, 205, 86, 1)',
+                                'rgba(75, 192, 192, 1)',
+                                'rgba(153, 102, 255, 1)'
+                            ],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: {
+                                    usePointStyle: true,
+                                    padding: 20
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((context.parsed * 100) / total).toFixed(1);
+                                        return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Gráfica de Actividad por Odontólogo (Barras Horizontales)
+                const ctxActividad = document.getElementById('actividadOdontologosChart').getContext('2d');
+                actividadChart = new Chart(ctxActividad, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Dr. Martínez', 'Dra. López', 'Dr. García', 'Dra. Rodríguez'],
+                        datasets: [{
+                            label: 'Citas Atendidas',
+                            data: [45, 38, 42, 35],
+                            backgroundColor: 'rgba(75, 192, 192, 0.8)',
+                            borderColor: 'rgb(75, 192, 192)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + ': ' + context.parsed.x + ' citas';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            y: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Gráfica de Tendencia de Pacientes Nuevos (Línea con área)
+                const ctxTendencia = document.getElementById('tendenciaPacientesChart').getContext('2d');
+                tendenciaChart = new Chart(ctxTendencia, {
+                    type: 'line',
+                    data: {
+                        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+                        datasets: [{
+                            label: 'Pacientes Nuevos',
+                            data: [8, 12, 15, 18, 22, 25, 28, 24, 20, 18, 16, 14],
+                            borderColor: 'rgb(255, 99, 132)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                            tension: 0.4,
+                            fill: true,
+                            pointBackgroundColor: 'rgb(255, 99, 132)',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + ': ' + context.parsed.y + ' pacientes';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + ' pac.';
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            axis: 'x',
+                            intersect: false
+                        }
+                    }
+                });
+            });
+        //]]>
+        </script>
+        
+        <!-- Estilos CSS -->
+        <style>
+            .metrics-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 20px;
+                margin-bottom: 30px;
+            }
+            
+            .metric-card {
+                background: white;
+                border-radius: 12px;
+                padding: 24px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                transition: transform 0.2s ease, box-shadow 0.2s ease;
+            }
+            
+            .metric-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            }
+            
+            .metric-icon {
+                width: 60px;
+                height: 60px;
+                border-radius: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 24px;
+                color: white;
+            }
+            
+            .metric-icon.patients { background: #3b82f6; }
+            .metric-icon.new-patients { background: #10b981; }
+            .metric-icon.appointments { background: #06b6d4; }
+            .metric-icon.pending { background: #f59e0b; }
+            .metric-icon.revenue { background: #059669; }
+            .metric-icon.invoices { background: #ef4444; }
+            .metric-icon.doctors { background: #8b5cf6; }
+            .metric-icon.treatments { background: #f97316; }
+            
+            .metric-content {
+                flex: 1;
+            }
+            
+            .metric-number {
+                font-size: 2.5rem;
+                font-weight: 700;
+                color: #2d3748;
+                line-height: 1;
+                margin-bottom: 4px;
+            }
+            
+            .metric-label {
+                font-size: 1rem;
+                font-weight: 600;
+                color: #4a5568;
+                margin-bottom: 2px;
+            }
+            
+            .metric-sublabel {
+                font-size: 0.875rem;
+                color: #718096;
+            }
+            
+            .quick-access-container {
+                margin-bottom: 30px;
+            }
+            
+            .quick-access-panel {
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+            
+            .quick-access-panel .ui-panel-titlebar {
+                background: #1f2937 !important;
+                color: white !important;
+                border: none !important;
+                padding: 15px 20px !important;
+                font-weight: 600 !important;
+            }
+            
+            .quick-access-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 15px;
+                padding: 20px;
+            }
+            
+            .quick-btn {
+                padding: 15px 20px !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                transition: all 0.2s ease !important;
+                border: none !important;
+            }
+            
+            .quick-btn:hover {
+                transform: translateY(-2px) !important;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+            }
+            
+            .patients-btn { background: #3b82f6 !important; color: white !important; }
+            .appointments-btn { background: #06b6d4 !important; color: white !important; }
+            .billing-btn { background: #059669 !important; color: white !important; }
+            .reports-btn { background: #ef4444 !important; color: white !important; }
+            .doctors-btn { background: #8b5cf6 !important; color: white !important; }
+            .treatments-btn { background: #f97316 !important; color: white !important; }
+            
+            .charts-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+                gap: 20px;
+            }
+            
+            .chart-container {
+                background: white;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+            
+            .chart-container.full-width {
+                grid-column: 1 / -1;
+            }
+            
+            .chart-panel {
+                border: none !important;
+                box-shadow: none !important;
+            }
+            
+            .chart-panel .ui-panel-content {
+                padding: 20px !important;
+                position: relative;
+                height: 300px;
+            }
+            
+            .chart-container canvas {
+                max-height: 250px !important;
+            }
+            
+            .chart-container.full-width canvas {
+                max-height: 350px !important;
+            }
+            
+            .chart-panel .ui-panel-titlebar {
+                background: #1f2937 !important;
+                color: white !important;
+                border: none !important;
+                padding: 15px 20px !important;
+                font-weight: 600 !important;
+            }
+            
+            .dashboard-table {
+                width: 100%;
+            }
+            
+            .dashboard-table .ui-datatable-thead > tr > th {
+                background: #f8f9fa !important;
+                color: #495057 !important;
+                font-weight: 600 !important;
+                border: 1px solid #dee2e6 !important;
+            }
+            
+            .dashboard-table .ui-datatable-data > tr > td {
+                border: 1px solid #dee2e6 !important;
+                padding: 12px !important;
+            }
+            
+            .dashboard-table .ui-datatable-data > tr:nth-child(even) {
+                background: #f8f9fa !important;
+            }
+            
+            .toolbar-container {
+                background: white;
+                border-radius: 12px;
+                padding: 20px;
+                margin-bottom: 30px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+            
+            .toolbar-actions {
+                display: flex;
+                gap: 15px;
+                align-items: center;
+                margin-bottom: 15px;
+            }
+            
+            .filter-actions {
+                display: flex;
+                gap: 15px;
+                align-items: center;
+                flex-wrap: wrap;
+                padding-top: 15px;
+                border-top: 1px solid #dee2e6;
+            }
+            
+            .filter-label {
+                font-weight: 600;
+                color: #495057;
+                margin-right: 5px;
+            }
+            
+            .filter-input {
+                min-width: 150px;
+            }
+            
+            /* Responsive */
+            @media (max-width: 768px) {
+                .metrics-grid {
+                    grid-template-columns: 1fr;
+                }
+                
+                .charts-grid {
+                    grid-template-columns: 1fr;
+                }
+                
+                .quick-access-grid {
+                    grid-template-columns: 1fr;
+                }
+                
+                .metric-card {
+                    padding: 16px;
+                }
+                
+                .metric-number {
+                    font-size: 2rem;
+                }
+                
+                .toolbar-actions {
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+            }
+            
+            @media (max-width: 480px) {
+                .metric-card {
+                    flex-direction: column;
+                    text-align: center;
+                    gap: 15px;
+                }
+                
+                .metric-icon {
+                    width: 50px;
+                    height: 50px;
+                    font-size: 20px;
+                }
+                
+                .metric-number {
+                    font-size: 1.8rem;
+                }
+            }
+            
+            /* Estilos para paneles de bienvenida por rol */
+            .welcome-message {
+                margin-bottom: 30px;
+            }
+            
+            .welcome-panel {
+                border-radius: 12px !important;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+                border: none !important;
+                margin-bottom: 20px !important;
+            }
+            
+            .welcome-panel .ui-panel-content {
+                padding: 20px !important;
+                font-size: 1.1rem !important;
+                line-height: 1.6 !important;
+            }
+            
+            .admin-panel .ui-panel-titlebar {
+                background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+                color: white !important;
+                border: none !important;
+                padding: 15px 20px !important;
+                font-weight: 600 !important;
+            }
+            
+            .doctor-panel .ui-panel-titlebar {
+                background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+                color: white !important;
+                border: none !important;
+                padding: 15px 20px !important;
+                font-weight: 600 !important;
+            }
+            
+            .receptionist-panel .ui-panel-titlebar {
+                background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%) !important;
+                color: white !important;
+                border: none !important;
+                padding: 15px 20px !important;
+                font-weight: 600 !important;
+            }
+        </style>
+    </ui:define>
+</ui:composition>
+</html>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <h2>Gestión de Citas</h2>
+
+        <h:form id="frmCitas">
+            <!-- Barra superior con filtros y botón -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="filtroNombre" 
+                               value="#{citaBean.filtroNombre}" 
+                               placeholder="Buscar citas por paciente, tratamiento u odontólogo..."
+                               styleClass="search-input">
+                        <p:ajax event="keyup" 
+                                update="dtCitas" 
+                                delay="300" 
+                                listener="#{citaBean.onFiltroNombreChange}" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nueva Cita" 
+                               icon="pi pi-plus" 
+                               styleClass="btn-primary"
+                               action="#{citaBean.newItem()}"
+                               update="dlgCita"
+                               oncomplete="PF('dlgCita').show()" />
+            </div>
+
+            <!-- Filtros avanzados -->
+            <p:panel header="Filtros Avanzados" toggleable="true" collapsed="true" styleClass="mb-3">
+                <div class="p-grid p-align-center">
+                    <div class="p-col-12 p-md-3">
+                        <p:outputLabel for="filtroOdontologo" value="Odontólogo:" />
+                        <p:selectOneMenu id="filtroOdontologo" 
+                                       value="#{citaBean.filtroOdontologo}" 
+                                       converter="odontologoConverter"
+                                       styleClass="form-select">
+                            <f:selectItem itemLabel="Todos los odontólogos" itemValue="#{null}" />
+                            <f:selectItems value="#{citaBean.odontologosDisponibles}" 
+                                         var="odon" 
+                                         itemLabel="#{odon.nombreCompleto}" 
+                                         itemValue="#{odon}" />
+                            <p:ajax event="change" update="dtCitas" />
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroEstado" value="Estado:" />
+                        <p:selectOneMenu id="filtroEstado" 
+                                       value="#{citaBean.filtroEstado}" 
+                                       styleClass="form-select">
+                            <f:selectItem itemLabel="Todos los estados" itemValue="#{null}" />
+                            <f:selectItems value="#{citaBean.estadosCita}" 
+                                         var="estado" 
+                                         itemLabel="#{estado.displayName}" 
+                                         itemValue="#{estado}" />
+                            <p:ajax event="change" update="dtCitas" />
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroFechaInicio" value="Desde:" />
+                        <p:datePicker id="filtroFechaInicio" 
+                                    value="#{citaBean.filtroFechaInicio}" 
+                                    showIcon="true"
+                                    pattern="dd/MM/yyyy">
+                            <p:ajax event="dateSelect" update="dtCitas" />
+                        </p:datePicker>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroFechaFin" value="Hasta:" />
+                        <p:datePicker id="filtroFechaFin" 
+                                    value="#{citaBean.filtroFechaFin}" 
+                                    showIcon="true"
+                                    pattern="dd/MM/yyyy">
+                            <p:ajax event="dateSelect" update="dtCitas" />
+                        </p:datePicker>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-3">
+                        <p:commandButton value="Limpiar Filtros" 
+                                       icon="pi pi-filter-slash"
+                                       styleClass="ui-button-secondary"
+                                       action="#{citaBean.limpiarFiltros()}"
+                                       update="filtroNombre, filtroOdontologo, filtroEstado, filtroFechaInicio, filtroFechaFin, dtCitas" />
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Tabla de citas -->
+            <p:dataTable id="dtCitas" 
+                        value="#{citaBean.list}" 
+                        var="cita"
+                        paginator="true" 
+                        rows="10"
+                        paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                        currentPageReportTemplate="Mostrando {startRecord} - {endRecord} de {totalRecords} citas"
+                        rowsPerPageTemplate="5,10,15,20"
+                        emptyMessage="No se encontraron citas">
+
+                <p:column headerText="ID" sortBy="#{cita.id}" style="width: 60px">
+                    <h:outputText value="#{cita.id}" />
+                </p:column>
+
+                <p:column headerText="Fecha y Hora" sortBy="#{cita.fechaHora}" style="width: 140px">
+                    <h:outputText value="#{citaBean.getFechaFormateada(cita)}" />
+                </p:column>
+
+                <p:column headerText="Paciente" sortBy="#{cita.paciente.nombreCompleto}">
+                    <h:outputText value="#{cita.pacienteNombre}" />
+                </p:column>
+
+                <p:column headerText="Odontólogo" sortBy="#{cita.odontologo.nombreCompleto}">
+                    <h:outputText value="#{cita.odontologoNombre}" />
+                </p:column>
+
+                <p:column headerText="Tratamiento" sortBy="#{cita.tratamiento.nombre}" style="width: 150px">
+                    <h:outputText value="#{cita.tratamientoNombre}" />
+                </p:column>
+
+                <p:column headerText="Duración" style="width: 80px">
+                    <h:outputText value="#{cita.duracionFormateada}" />
+                </p:column>
+
+                <p:column headerText="Estado" style="width: 120px">
+                    <p:tag value="#{cita.estado.displayName}" 
+                           severity="#{cita.estado == 'PENDIENTE' ? 'warning' : 
+                                     (cita.estado == 'CONFIRMADA' ? 'info' : 
+                                     (cita.estado == 'ATENDIDA' ? 'success' : 
+                                     (cita.estado == 'CANCELADA' ? 'danger' : 'secondary')))}" />
+                </p:column>
+
+                <p:column headerText="Motivo" style="width: 150px">
+                    <h:outputText value="#{cita.motivoConsulta}" 
+                                style="display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                                title="#{cita.motivoConsulta}" />
+                </p:column>
+
+                <p:column headerText="Acciones" style="width: 200px">
+                    <div class="action-buttons">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       styleClass="btn-action btn-edit"
+                                       action="#{citaBean.edit(cita)}"
+                                       update="dlgCita"
+                                       oncomplete="PF('dlgCita').show()">
+                            <p:resetInput target="dlgCita" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="pi pi-check" 
+                                       title="Confirmar"
+                                       styleClass="btn-action btn-activate"
+                                       rendered="#{citaBean.puedeConfirmar(cita)}"
+                                       action="#{citaBean.confirmarCitaDirecta(cita)}"
+                                       update=":frmCitas:dtCitas"
+                                       process="@this" />
+
+                        <p:commandButton icon="pi pi-calendar" 
+                                       title="Reprogramar"
+                                       styleClass="btn-action btn-password"
+                                       rendered="#{citaBean.puedeReprogramar(cita)}"
+                                       action="#{citaBean.reprogramarCita(cita)}"
+                                       update="dlgCambioEstado"
+                                       oncomplete="PF('dlgCambioEstado').show()" />
+
+                        <p:commandButton icon="pi pi-check-circle" 
+                                       title="Completar Cita"
+                                       styleClass="btn-action btn-activate"
+                                       rendered="#{citaBean.puedeCompletar(cita)}"
+                                       action="#{citaBean.completarCitaDirecta(cita)}"
+                                       update=":frmCitas:dtCitas"
+                                       process="@this" />
+
+                        <p:commandButton icon="pi pi-times" 
+                                       title="Cancelar"
+                                       styleClass="btn-action btn-deactivate"
+                                       rendered="#{citaBean.puedeCancelar(cita)}"
+                                       action="#{citaBean.cancelarCitaDirecta(cita)}"
+                                       update=":frmCitas:dtCitas"
+                                       process="@this">
+                            <p:confirm header="Confirmar Cancelación" 
+                                     message="¿Está seguro que desea cancelar esta cita?" 
+                                     icon="pi pi-exclamation-triangle" />
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+        </h:form>
+
+        <!-- Diálogo para crear/editar cita -->
+        <p:dialog id="dlgCita" 
+                  widgetVar="dlgCita" 
+                  header="#{citaBean.selected.id == null ? 'Nueva Cita' : 'Editar Cita'}"
+                  modal="true" 
+                  resizable="false"
+                  width="800"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmCita">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Fila 1: Paciente y Odontólogo -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="paciente" class="form-label">Paciente *</label>
+                                <p:autoComplete id="paciente" 
+                                              value="#{citaBean.selected.paciente}" 
+                                              completeMethod="#{citaBean.completePacientes}"
+                                              converter="pacienteConverter"
+                                              var="pac"
+                                              itemLabel="#{pac.nombreCompleto}"
+                                              itemValue="#{pac}"
+                                              placeholder="Buscar paciente..."
+                                              required="true"
+                                              requiredMessage="El paciente es requerido"
+                                              styleClass="form-input"
+                                              emptyMessage="No se encontraron pacientes"
+                                              minQueryLength="2"
+                                              maxResults="10" />
+                                <p:message for="paciente" styleClass="form-error" />
+                                <small class="form-help">Escriba al menos 2 caracteres para buscar</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="odontologo" class="form-label">Odontólogo *</label>
+                                <p:autoComplete id="odontologo" 
+                                              value="#{citaBean.selected.odontologo}" 
+                                              completeMethod="#{citaBean.completeOdontologos}"
+                                              converter="odontologoConverter"
+                                              var="odon"
+                                              itemLabel="#{odon.nombreCompleto}"
+                                              itemValue="#{odon}"
+                                              placeholder="Buscar odontólogo..."
+                                              required="true"
+                                              requiredMessage="El odontólogo es requerido"
+                                              styleClass="form-input"
+                                              emptyMessage="No se encontraron odontólogos"
+                                              minQueryLength="2"
+                                              maxResults="10" />
+                                <p:message for="odontologo" styleClass="form-error" />
+                                <small class="form-help">Escriba al menos 2 caracteres para buscar</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Tratamiento y Fecha/Hora -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="tratamiento" class="form-label">Tratamiento *</label>
+                                <p:selectOneMenu id="tratamiento" 
+                                               value="#{citaBean.selected.tratamiento}" 
+                                               converter="tratamientoOdontologicoConverter"
+                                               required="true"
+                                               requiredMessage="El tratamiento es requerido"
+                                               styleClass="form-select">
+                                    <f:selectItem itemLabel="Seleccione un tratamiento..." itemValue="#{null}" />
+                                    <f:selectItems value="#{citaBean.tratamientosDisponibles}" 
+                                                 var="trat" 
+                                                 itemLabel="#{trat.nombreCompleto}" 
+                                                 itemValue="#{trat}" />
+                                </p:selectOneMenu>
+                                <p:message for="tratamiento" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fechaHora" class="form-label">Fecha y Hora *</label>
+                                <p:datePicker id="fechaHora" 
+                                            value="#{citaBean.selected.fechaHora}" 
+                                            required="true"
+                                            requiredMessage="La fecha y hora son requeridas"
+                                            showIcon="true"
+                                            showTime="true"
+                                            pattern="dd/MM/yyyy HH:mm"
+                                            stepMinute="15"
+                                            styleClass="form-input">
+                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" type="localDateTime" />
+                                </p:datePicker>
+                                <p:message for="fechaHora" styleClass="form-error" />
+                                <small class="form-help">Seleccione fecha y hora de la cita</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 3: Motivo de Consulta -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="motivoConsulta" class="form-label">Motivo de Consulta</label>
+                                <p:inputTextarea id="motivoConsulta" 
+                                               value="#{citaBean.selected.motivoConsulta}" 
+                                               rows="3"
+                                               styleClass="form-input" />
+                                <p:message for="motivoConsulta" styleClass="form-error" />
+                                <small class="form-help">Describa el motivo de la consulta</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 4: Observaciones -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="observaciones" class="form-label">Observaciones</label>
+                                <p:inputTextarea id="observaciones" 
+                                               value="#{citaBean.selected.observaciones}" 
+                                               rows="2"
+                                               styleClass="form-input" />
+                                <p:message for="observaciones" styleClass="form-error" />
+                                <small class="form-help">Observaciones adicionales</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{citaBean.cancelar()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgCita').hide()" />
+                    
+                    <p:commandButton value="Guardar" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{citaBean.save()}"
+                                   update="frmCita, :frmCitas:dtCitas, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgCita').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo para cambio de estado -->
+        <p:dialog id="dlgCambioEstado" 
+                  widgetVar="dlgCambioEstado" 
+                  header="Cambiar Estado de Cita"
+                  modal="true" 
+                  resizable="false"
+                  width="500"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmCambioEstado">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <h4>Cambiar a: #{citaBean.nuevoEstado.displayName}</h4>
+                            </div>
+                        </div>
+
+                        <!-- Mostrar campo de nueva fecha solo para reprogramación -->
+                        <div class="form-row" rendered="#{citaBean.nuevoEstado == 'REPROGRAMADA'}">
+                            <div class="form-group full-width">
+                                <label for="nuevaFechaHora" class="form-label">Nueva Fecha y Hora *</label>
+                                <p:datePicker id="nuevaFechaHora" 
+                                            value="#{citaBean.nuevaFechaHora}" 
+                                            showIcon="true"
+                                            showTime="true"
+                                            pattern="dd/MM/yyyy HH:mm"
+                                            stepMinute="15"
+                                            styleClass="form-input">
+                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" type="localDateTime" />
+                                </p:datePicker>
+                            </div>
+                        </div>
+
+                        <!-- Campos para cita atendida -->
+                        <div class="form-row" rendered="#{citaBean.nuevoEstado == 'ATENDIDA'}">
+                            <div class="form-group full-width">
+                                <label for="diagnostico" class="form-label">Diagnóstico</label>
+                                <p:inputTextarea id="diagnostico" 
+                                               value="#{citaBean.diagnostico}" 
+                                               rows="3"
+                                               styleClass="form-input" />
+                            </div>
+                        </div>
+
+                        <div class="form-row" rendered="#{citaBean.nuevoEstado == 'ATENDIDA'}">
+                            <div class="form-group full-width">
+                                <label for="tratamientoRealizado" class="form-label">Tratamiento Realizado</label>
+                                <p:inputTextarea id="tratamientoRealizado" 
+                                               value="#{citaBean.tratamientoRealizado}" 
+                                               rows="3"
+                                               styleClass="form-input" />
+                            </div>
+                        </div>
+
+                        <!-- Motivo del cambio -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="motivoCambio" class="form-label">Motivo del Cambio</label>
+                                <p:inputTextarea id="motivoCambio" 
+                                               value="#{citaBean.motivoCambio}" 
+                                               rows="2"
+                                               styleClass="form-input" />
+                                <small class="form-help">Explique el motivo del cambio de estado</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{citaBean.cancelarCambioEstado()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgCambioEstado').hide()" />
+                    
+                    <p:commandButton value="Confirmar Cambio" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{citaBean.ejecutarCambioEstado()}"
+                                   update="frmCambioEstado, :frmCitas:dtCitas, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgCambioEstado').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+        
+        <!-- Diálogo de confirmación -->
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="350">
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Sí" type="button" styleClass="ui-confirmdialog-yes" />
+        </p:confirmDialog>
+
+    </ui:define>
+</ui:composition>
+</html>

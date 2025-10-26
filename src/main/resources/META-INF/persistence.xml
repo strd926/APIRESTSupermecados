@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+    <persistence-unit name="clinicaPU"
+                      transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+        
+        <!-- Entidades del Sistema de Clínica Odontológica -->
+        <class>com.proyectofinal.examenfinal.models.Usuario</class>
+        <class>com.proyectofinal.examenfinal.models.EspecialidadOdontologica</class>
+        <class>com.proyectofinal.examenfinal.models.TratamientoOdontologico</class>
+        <class>com.proyectofinal.examenfinal.models.Paciente</class>
+        <class>com.proyectofinal.examenfinal.models.Odontologo</class>
+        <class>com.proyectofinal.examenfinal.models.Cita</class>
+        <class>com.proyectofinal.examenfinal.models.Factura</class>
+        <class>com.proyectofinal.examenfinal.models.PagoFactura</class>
+        <class>com.proyectofinal.examenfinal.models.ArchivoClinico</class>
+        <class>com.proyectofinal.examenfinal.models.Notificacion</class>
+
+        <properties>
+            <!-- Configuración de Hibernate -->
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.format_sql" value="true"/>
+            <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
+        </properties>
+    </persistence-unit>
+</persistence>

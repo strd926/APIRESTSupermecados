@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <!-- Verificar acceso de administrador o recepcionista -->
+        <ui:fragment rendered="#{not (securityContext.isAdmin() or securityContext.isRecepcionista())}">
+            <script>
+                window.location.href = '#{request.contextPath}/access-denied.xhtml';
+            </script>
+        </ui:fragment>
+        
+        <h2>👨‍⚕️ Gestión de Odontólogos</h2>
+
+        <h:form id="frmOdontologos">
+            <!-- Barra superior con búsqueda y botón -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="filtroNombre" 
+                               value="#{odontologoBean.filtroNombre}" 
+                               placeholder="Buscar odontólogos por nombre..."
+                               styleClass="search-input">
+                        <p:ajax event="keyup" update="dtOdontologos" delay="300" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nuevo Odontólogo" 
+                               icon="pi pi-plus" 
+                               styleClass="btn-primary"
+                               action="#{odontologoBean.newItem()}"
+                               update="dlgOdontologo"
+                               oncomplete="PF('dlgOdontologo').show()" />
+            </div>
+
+            <!-- Filtros avanzados -->
+            <p:panel header="Filtros Avanzados" toggleable="true" collapsed="true" styleClass="mb-3">
+                <div class="p-grid p-align-center">
+                    <div class="p-col-12 p-md-4">
+                        <p:outputLabel for="filtroEspecialidad" value="Especialidad:" />
+                        <p:selectOneMenu id="filtroEspecialidad" 
+                                       value="#{odontologoBean.filtroEspecialidad}" 
+                                       converter="especialidadOdontologicaConverter"
+                                       styleClass="form-select">
+                            <f:selectItem itemLabel="Todas las especialidades" itemValue="#{null}" />
+                            <f:selectItems value="#{odontologoBean.especialidadesDisponibles}" 
+                                         var="esp" 
+                                         itemLabel="#{esp.nombre}" 
+                                         itemValue="#{esp}" />
+                            <p:ajax event="change" update="dtOdontologos" />
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-4">
+                        <p:outputLabel for="filtroActivo" value="Estado:" />
+                        <p:selectOneMenu id="filtroActivo" 
+                                       value="#{odontologoBean.filtroActivo}" 
+                                       styleClass="form-select">
+                            <f:selectItem itemLabel="Todos los estados" itemValue="#{null}" />
+                            <f:selectItem itemLabel="Activos" itemValue="#{true}" />
+                            <f:selectItem itemLabel="Inactivos" itemValue="#{false}" />
+                            <p:ajax event="change" update="dtOdontologos" />
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-4">
+                        <p:commandButton value="Limpiar Filtros" 
+                                       icon="pi pi-filter-slash"
+                                       styleClass="ui-button-secondary"
+                                       action="#{odontologoBean.limpiarFiltros()}"
+                                       update="filtroEspecialidad, filtroActivo, dtOdontologos" />
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Tabla de odontólogos -->
+            <p:dataTable id="dtOdontologos" 
+                        value="#{odontologoBean.list}" 
+                        var="odontologo"
+                        paginator="true" 
+                        rows="10"
+                        paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                        currentPageReportTemplate="Mostrando {startRecord} - {endRecord} de {totalRecords} odontólogos"
+                        rowsPerPageTemplate="5,10,15,20"
+                        emptyMessage="No se encontraron odontólogos">
+
+                <p:column headerText="ID" sortBy="#{odontologo.id}" style="width: 60px">
+                    <h:outputText value="#{odontologo.id}" />
+                </p:column>
+
+                <p:column headerText="Nombre Completo" sortBy="#{odontologo.nombreCompleto}">
+                    <h:outputText value="#{odontologo.nombreCompleto}" />
+                </p:column>
+
+                <p:column headerText="Licencia" sortBy="#{odontologo.numeroLicencia}" style="width: 120px">
+                    <h:outputText value="#{odontologo.numeroLicencia}" />
+                </p:column>
+
+                <p:column headerText="Especialidades" style="width: 200px">
+                    <h:outputText value="#{odontologoBean.getEspecialidadesString(odontologo)}" />
+                </p:column>
+
+                <p:column headerText="Horario" style="width: 120px">
+                    <h:outputText value="#{odontologoBean.getHorarioString(odontologo)}" />
+                </p:column>
+
+                <p:column headerText="Días Laborales" style="width: 150px">
+                    <h:outputText value="#{odontologoBean.getDiasLaboralesString(odontologo)}" />
+                </p:column>
+
+                <p:column headerText="Teléfono" sortBy="#{odontologo.telefono}" style="width: 120px">
+                    <h:outputText value="#{odontologo.telefono}" />
+                </p:column>
+
+                <p:column headerText="Estado" style="width: 100px">
+                    <p:tag value="#{odontologo.activo ? 'Activo' : 'Inactivo'}" 
+                           severity="#{odontologo.activo ? 'success' : 'warning'}" />
+                </p:column>
+
+                <p:column headerText="Acciones" style="width: 120px">
+                    <div class="action-buttons">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       styleClass="btn-action btn-edit"
+                                       action="#{odontologoBean.edit(odontologo)}"
+                                       update="dlgOdontologo"
+                                       oncomplete="PF('dlgOdontologo').show()">
+                            <p:resetInput target="dlgOdontologo" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="#{odontologo.activo ? 'pi pi-times' : 'pi pi-check'}" 
+                                       title="#{odontologo.activo ? 'Desactivar' : 'Activar'}"
+                                       styleClass="btn-action #{odontologo.activo ? 'btn-deactivate' : 'btn-activate'}"
+                                       action="#{odontologoBean.cambiarEstadoOdontologo(odontologo)}"
+                                       update="dtOdontologos, :global:msgs">
+                            <p:confirm header="Confirmar" 
+                                     message="¿Está seguro de #{odontologo.activo ? 'desactivar' : 'activar'} este odontólogo?" 
+                                     icon="pi pi-exclamation-triangle" />
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+        </h:form>
+
+        <!-- Diálogo para crear/editar odontólogo -->
+        <p:dialog id="dlgOdontologo" 
+                  widgetVar="dlgOdontologo" 
+                  header="#{odontologoBean.selected.id == null ? 'Nuevo Odontólogo' : 'Editar Odontólogo'}"
+                  modal="true" 
+                  resizable="false"
+                  width="900"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmOdontologo">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Fila 1: Información Personal -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="nombreCompleto" class="form-label">Nombre Completo *</label>
+                                <p:inputText id="nombreCompleto" 
+                                           value="#{odontologoBean.selected.nombreCompleto}" 
+                                           required="true"
+                                           requiredMessage="El nombre completo es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="nombreCompleto" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="numeroLicencia" class="form-label">Número de Licencia *</label>
+                                <p:inputText id="numeroLicencia" 
+                                           value="#{odontologoBean.selected.numeroLicencia}" 
+                                           required="true"
+                                           requiredMessage="El número de licencia es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="numeroLicencia" styleClass="form-error" />
+                                <small class="form-help">Número de licencia profesional</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Contacto -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="telefono" class="form-label">Teléfono</label>
+                                <p:inputText id="telefono" 
+                                           value="#{odontologoBean.selected.telefono}" 
+                                           styleClass="form-input" />
+                                <p:message for="telefono" styleClass="form-error" />
+                                <small class="form-help">Formato: +502XXXXXXXX o XXXXXXXX</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email" class="form-label">Email</label>
+                                <p:inputText id="email" 
+                                           value="#{odontologoBean.selected.email}" 
+                                           styleClass="form-input" />
+                                <p:message for="email" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Fila 3: Especialidades -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="especialidades" class="form-label">Especialidades *</label>
+                                <p:selectCheckboxMenu id="especialidades" 
+                                                    value="#{odontologoBean.especialidadesSeleccionadas}" 
+                                                    multiple="true"
+                                                    filter="true"
+                                                    filterMatchMode="contains"
+                                                    label="Seleccionar especialidades"
+                                                    converter="especialidadOdontologicaConverter"
+                                                    styleClass="form-input">
+                                    <f:selectItems value="#{odontologoBean.especialidadesDisponibles}" 
+                                                 var="esp" 
+                                                 itemLabel="#{esp.nombre}" 
+                                                 itemValue="#{esp}" />
+                                </p:selectCheckboxMenu>
+                                <p:message for="especialidades" styleClass="form-error" />
+                                <small class="form-help">Seleccione al menos una especialidad</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 4: Horario Laboral -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="horaInicio" class="form-label">Hora de Inicio</label>
+                                <p:inputMask id="horaInicio" 
+                                           value="#{odontologoBean.selected.horaInicioJornada}" 
+                                           mask="99:99"
+                                           styleClass="form-input">
+                                    <f:convertDateTime pattern="HH:mm" type="localTime" />
+                                </p:inputMask>
+                                <p:message for="horaInicio" styleClass="form-error" />
+                                <small class="form-help">Formato: HH:MM (24 horas)</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="horaFin" class="form-label">Hora de Fin</label>
+                                <p:inputMask id="horaFin" 
+                                           value="#{odontologoBean.selected.horaFinJornada}" 
+                                           mask="99:99"
+                                           styleClass="form-input">
+                                    <f:convertDateTime pattern="HH:mm" type="localTime" />
+                                </p:inputMask>
+                                <p:message for="horaFin" styleClass="form-error" />
+                                <small class="form-help">Formato: HH:MM (24 horas)</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 5: Días Laborales -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="diasLaborales" class="form-label">Días Laborales</label>
+                                <p:selectCheckboxMenu id="diasLaborales" 
+                                                    value="#{odontologoBean.diasLaboralesSeleccionados}" 
+                                                    multiple="true"
+                                                    label="Seleccionar días laborales"
+                                                    styleClass="form-input">
+                                    <f:selectItems value="#{odontologoBean.diasSemana}" 
+                                                 var="dia" 
+                                                 itemLabel="#{dia.displayName}" 
+                                                 itemValue="#{dia.name()}" />
+                                </p:selectCheckboxMenu>
+                                <p:message for="diasLaborales" styleClass="form-error" />
+                                <small class="form-help">Seleccione los días que trabaja</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 6: Estado -->
+                        <div class="form-row">
+                            <div class="form-group checkbox-group">
+                                <div class="checkbox-container">
+                                    <p:selectBooleanCheckbox id="activo" 
+                                                           value="#{odontologoBean.selected.activo}"
+                                                           styleClass="form-checkbox" />
+                                    <label for="activo" class="checkbox-label">Odontólogo Activo</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{odontologoBean.cancelar()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgOdontologo').hide()" />
+                    
+                    <p:commandButton value="Guardar" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{odontologoBean.save()}"
+                                   update="frmOdontologo, :frmOdontologos:dtOdontologos, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgOdontologo').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo de confirmación -->
+        <p:confirmDialog global="true" 
+                        showEffect="fade" 
+                        hideEffect="fade" 
+                        responsive="true" 
+                        width="400">
+            <p:commandButton value="No" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-no ui-button-flat ui-button-plain" 
+                           icon="pi pi-times" />
+            <p:commandButton value="Sí" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-yes" 
+                           icon="pi pi-check" />
+        </p:confirmDialog>
+
+    </ui:define>
+</ui:composition>
+</html>

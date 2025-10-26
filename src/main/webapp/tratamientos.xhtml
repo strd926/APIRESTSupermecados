@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <!-- Verificar acceso de administrador -->
+        <ui:fragment rendered="#{not securityContext.isAdmin()}">
+            <script>
+                window.location.href = '#{request.contextPath}/access-denied.xhtml';
+            </script>
+        </ui:fragment>
+        
+        <h2>Catálogo de Tratamientos Odontológicos</h2>
+
+        <h:form id="frmTratamientos">
+            <!-- Barra superior con búsqueda y botón -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="filtroNombre" 
+                               value="#{tratamientoOdontologicoBean.filtroNombre}" 
+                               placeholder="Buscar tratamientos por nombre..."
+                               styleClass="search-input">
+                        <p:ajax event="keyup" update="dtTratamientos" delay="300" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nuevo Tratamiento" 
+                               icon="pi pi-plus" 
+                               styleClass="btn-primary"
+                               action="#{tratamientoOdontologicoBean.newItem()}"
+                               update="dlgTratamiento"
+                               oncomplete="PF('dlgTratamiento').show()" />
+            </div>
+
+            <!-- Filtros avanzados -->
+            <p:panel header="Filtros Avanzados" toggleable="true" collapsed="true" styleClass="mb-3">
+                <div class="p-grid p-align-center">
+                    <div class="p-col-12 p-md-3">
+                        <p:outputLabel for="filtroEspecialidad" value="Especialidad:" />
+                        <p:selectOneMenu id="filtroEspecialidad" 
+                                       value="#{tratamientoOdontologicoBean.filtroEspecialidad}" 
+                                       converter="especialidadOdontologicaConverter"
+                                       styleClass="form-select">
+                            <f:selectItem itemLabel="Todas las especialidades" itemValue="#{null}" />
+                            <f:selectItems value="#{tratamientoOdontologicoBean.especialidadesDisponibles}" 
+                                         var="esp" 
+                                         itemLabel="#{esp.nombre}" 
+                                         itemValue="#{esp}" />
+                            <p:ajax event="change" update="dtTratamientos" />
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroPrecioMin" value="Precio Mín:" />
+                        <p:inputNumber id="filtroPrecioMin" 
+                                     value="#{tratamientoOdontologicoBean.filtroPrecioMinimo}" 
+                                     decimalPlaces="2"
+                                     minValue="0"
+                                     symbol="Q "
+                                     symbolPosition="p">
+                            <p:ajax event="change" update="dtTratamientos" />
+                        </p:inputNumber>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroPrecioMax" value="Precio Máx:" />
+                        <p:inputNumber id="filtroPrecioMax" 
+                                     value="#{tratamientoOdontologicoBean.filtroPrecioMaximo}" 
+                                     decimalPlaces="2"
+                                     minValue="0"
+                                     symbol="Q "
+                                     symbolPosition="p">
+                            <p:ajax event="change" update="dtTratamientos" />
+                        </p:inputNumber>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroActivo" value="Estado:" />
+                        <p:selectOneMenu id="filtroActivo" 
+                                       value="#{tratamientoOdontologicoBean.filtroActivo}" 
+                                       styleClass="form-select">
+                            <f:selectItem itemLabel="Todos" itemValue="#{null}" />
+                            <f:selectItem itemLabel="Activos" itemValue="#{true}" />
+                            <f:selectItem itemLabel="Inactivos" itemValue="#{false}" />
+                            <p:ajax event="change" update="dtTratamientos" />
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-3">
+                        <p:commandButton value="Limpiar Filtros" 
+                                       icon="pi pi-filter-slash"
+                                       styleClass="ui-button-secondary"
+                                       action="#{tratamientoOdontologicoBean.limpiarFiltros()}"
+                                       update="filtroEspecialidad, filtroPrecioMin, filtroPrecioMax, filtroActivo, dtTratamientos" />
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Tabla de tratamientos -->
+            <p:dataTable id="dtTratamientos" 
+                        value="#{tratamientoOdontologicoBean.list}" 
+                        var="tratamiento"
+                        paginator="true" 
+                        rows="10"
+                        paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                        currentPageReportTemplate="Mostrando {startRecord} - {endRecord} de {totalRecords} tratamientos"
+                        rowsPerPageTemplate="5,10,15,20"
+                        emptyMessage="No se encontraron tratamientos">
+
+                <p:column headerText="ID" sortBy="#{tratamiento.id}" style="width: 60px">
+                    <h:outputText value="#{tratamiento.id}" />
+                </p:column>
+
+                <p:column headerText="Nombre" sortBy="#{tratamiento.nombre}">
+                    <h:outputText value="#{tratamiento.nombre}" />
+                </p:column>
+
+                <p:column headerText="Especialidad" sortBy="#{tratamiento.especialidad.nombre}" style="width: 150px">
+                    <h:outputText value="#{tratamientoOdontologicoBean.getEspecialidadNombre(tratamiento)}" />
+                </p:column>
+
+                <p:column headerText="Duración" sortBy="#{tratamiento.duracionMinutos}" style="width: 100px">
+                    <h:outputText value="#{tratamiento.duracionFormateada}" />
+                </p:column>
+
+                <p:column headerText="Costo" sortBy="#{tratamiento.costo}" style="width: 120px">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <h:outputText value="#{tratamiento.costoFormateado}" />
+                        <p:tag value="#{tratamientoOdontologicoBean.getIndicadorCambioPrecio(tratamiento)}" 
+                               severity="info" 
+                               rendered="#{tratamientoOdontologicoBean.tuvoCambioPrecio(tratamiento)}" />
+                    </div>
+                </p:column>
+
+                <p:column headerText="Descripción" style="width: 200px">
+                    <h:outputText value="#{tratamiento.descripcion}" 
+                                style="display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                                title="#{tratamiento.descripcion}" />
+                </p:column>
+
+                <p:column headerText="Estado" style="width: 100px">
+                    <p:tag value="#{tratamiento.activo ? 'Activo' : 'Inactivo'}" 
+                           severity="#{tratamiento.activo ? 'success' : 'warning'}" />
+                </p:column>
+
+                <p:column headerText="Fecha Creación" sortBy="#{tratamiento.fechaCreacion}" style="width: 120px">
+                    <h:outputText value="#{tratamiento.fechaCreacion}">
+                        <f:convertDateTime pattern="dd/MM/yyyy" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Acciones" style="width: 120px">
+                    <div class="action-buttons">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       styleClass="btn-action btn-edit"
+                                       action="#{tratamientoOdontologicoBean.edit(tratamiento)}"
+                                       update="dlgTratamiento"
+                                       oncomplete="PF('dlgTratamiento').show()">
+                            <p:resetInput target="dlgTratamiento" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="#{tratamiento.activo ? 'pi pi-times' : 'pi pi-check'}" 
+                                       title="#{tratamiento.activo ? 'Desactivar' : 'Activar'}"
+                                       styleClass="btn-action #{tratamiento.activo ? 'btn-deactivate' : 'btn-activate'}"
+                                       action="#{tratamientoOdontologicoBean.cambiarEstadoTratamiento(tratamiento)}"
+                                       update="dtTratamientos, :global:msgs">
+                            <p:confirm header="Confirmar" 
+                                     message="¿Está seguro de #{tratamiento.activo ? 'desactivar' : 'activar'} este tratamiento?" 
+                                     icon="pi pi-exclamation-triangle" />
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+        </h:form>
+
+        <!-- Diálogo para crear/editar tratamiento -->
+        <p:dialog id="dlgTratamiento" 
+                  widgetVar="dlgTratamiento" 
+                  header="#{tratamientoOdontologicoBean.selected.id == null ? 'Nuevo Tratamiento' : 'Editar Tratamiento'}"
+                  modal="true" 
+                  resizable="false"
+                  width="700"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmTratamiento">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Fila 1: Nombre y Especialidad -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="nombre" class="form-label">Nombre del Tratamiento *</label>
+                                <p:inputText id="nombre" 
+                                           value="#{tratamientoOdontologicoBean.selected.nombre}" 
+                                           required="true"
+                                           requiredMessage="El nombre del tratamiento es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="nombre" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="especialidad" class="form-label">Especialidad</label>
+                                <p:selectOneMenu id="especialidad" 
+                                               value="#{tratamientoOdontologicoBean.selected.especialidad}" 
+                                               converter="especialidadOdontologicaConverter"
+                                               styleClass="form-select">
+                                    <f:selectItem itemLabel="Seleccione una especialidad..." itemValue="#{null}" />
+                                    <f:selectItems value="#{tratamientoOdontologicoBean.especialidadesDisponibles}" 
+                                                 var="esp" 
+                                                 itemLabel="#{esp.nombre}" 
+                                                 itemValue="#{esp}" />
+                                </p:selectOneMenu>
+                                <p:message for="especialidad" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Duración y Costo -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="duracion" class="form-label">Duración (minutos) *</label>
+                                <p:inputNumber id="duracion" 
+                                             value="#{tratamientoOdontologicoBean.selected.duracionMinutos}" 
+                                             required="true"
+                                             requiredMessage="La duración es requerida"
+                                             decimalPlaces="0"
+                                             minValue="1"
+                                             maxValue="480"
+                                             styleClass="form-input" />
+                                <p:message for="duracion" styleClass="form-error" />
+                                <small class="form-help">Duración en minutos (máximo 8 horas = 480 min)</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="costo" class="form-label">Costo *</label>
+                                <p:inputNumber id="costo" 
+                                             value="#{tratamientoOdontologicoBean.selected.costo}" 
+                                             required="true"
+                                             requiredMessage="El costo es requerido"
+                                             decimalPlaces="2"
+                                             minValue="0.01"
+                                             maxValue="100000"
+                                             symbol="Q "
+                                             symbolPosition="p"
+                                             styleClass="form-input" />
+                                <p:message for="costo" styleClass="form-error" />
+                                <small class="form-help">Costo en Quetzales (Q)</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 3: Descripción -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="descripcion" class="form-label">Descripción</label>
+                                <p:inputTextarea id="descripcion" 
+                                               value="#{tratamientoOdontologicoBean.selected.descripcion}" 
+                                               rows="4"
+                                               styleClass="form-input" />
+                                <p:message for="descripcion" styleClass="form-error" />
+                                <small class="form-help">Descripción detallada del tratamiento y procedimientos</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 4: Estado -->
+                        <div class="form-row">
+                            <div class="form-group checkbox-group">
+                                <div class="checkbox-container">
+                                    <p:selectBooleanCheckbox id="activo" 
+                                                           value="#{tratamientoOdontologicoBean.selected.activo}"
+                                                           styleClass="form-checkbox" />
+                                    <label for="activo" class="checkbox-label">Tratamiento Activo</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{tratamientoOdontologicoBean.cancelar()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgTratamiento').hide()" />
+                    
+                    <p:commandButton value="Guardar" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{tratamientoOdontologicoBean.save()}"
+                                   update="frmTratamiento, :frmTratamientos:dtTratamientos, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgTratamiento').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo de confirmación -->
+        <p:confirmDialog global="true" 
+                        showEffect="fade" 
+                        hideEffect="fade" 
+                        responsive="true" 
+                        width="400">
+            <p:commandButton value="No" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-no ui-button-flat ui-button-plain" 
+                           icon="pi pi-times" />
+            <p:commandButton value="Sí" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-yes" 
+                           icon="pi pi-check" />
+        </p:confirmDialog>
+
+    </ui:define>
+</ui:composition>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <div class="p-4">
+            <h1>Página de Prueba</h1>
+            <p>Esta es una página de prueba para verificar que el menubar funciona correctamente.</p>
+            
+            <p:panel header="Información de Prueba" styleClass="mt-4">
+                <p>Si puedes ver esta página, significa que el template layout está funcionando.</p>
+                <p>El menubar debería aparecer arriba sin errores.</p>
+            </p:panel>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

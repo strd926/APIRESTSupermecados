@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Información de Sesión</ui:define>
+    
+    <ui:define name="content">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="pi pi-info-circle"></i> Información de Sesión</h3>
+                <p>Detalles de su sesión actual en el sistema</p>
+            </div>
+
+            <h:form id="sessionForm">
+                <p:messages id="messages" showDetail="true" closable="true" />
+
+                <div class="p-grid">
+                    <div class="p-col-12 p-md-8">
+                        <h:panelGroup rendered="#{sessionInfoBean.sessionInfo != null}">
+                            <div class="session-details">
+                                <div class="detail-row">
+                                    <label>Usuario:</label>
+                                    <span>#{sessionInfoBean.sessionInfo.usuario.nombreCompleto}</span>
+                                </div>
+                                
+                                <div class="detail-row">
+                                    <label>Rol:</label>
+                                    <span class="role-badge">#{sessionInfoBean.sessionInfo.usuario.rol.displayName}</span>
+                                </div>
+                                
+                                <div class="detail-row">
+                                    <label>ID de Sesión:</label>
+                                    <span class="session-id">#{sessionInfoBean.sessionInfo.sessionId}</span>
+                                </div>
+                                
+                                <div class="detail-row">
+                                    <label>Inicio de Sesión:</label>
+                                    <span>#{sessionInfoBean.formatDate(sessionInfoBean.sessionInfo.loginTime)}</span>
+                                </div>
+                                
+                                <div class="detail-row">
+                                    <label>Último Acceso:</label>
+                                    <span>#{sessionInfoBean.formatDate(sessionInfoBean.sessionInfo.lastAccessTime)}</span>
+                                </div>
+                                
+                                <!-- Tiempo restante oculto para el usuario -->
+                                <div class="detail-row" style="display: none;">
+                                    <label>Tiempo Restante:</label>
+                                    <span class="time-remaining" style="color: #{sessionInfoBean.timeIndicatorColor};">
+                                        <i class="pi pi-clock"></i>
+                                        #{sessionInfoBean.timeRemainingFormatted}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="session-actions">
+                                <p:commandButton value="Renovar Sesión" 
+                                                action="#{sessionInfoBean.renewSession}"
+                                                icon="pi pi-refresh"
+                                                styleClass="ui-button-success"
+                                                update="@form"
+                                                process="@this"/>
+                                
+                                <p:commandButton value="Cerrar Sesión" 
+                                                action="#{loginBean.logout}"
+                                                icon="pi pi-sign-out"
+                                                styleClass="ui-button-danger"
+                                                process="@this"
+                                                update="@none">
+                                    <p:confirm header="Confirmar Cierre de Sesión" 
+                                              message="¿Está seguro que desea cerrar su sesión?" 
+                                              icon="pi pi-exclamation-triangle"/>
+                                </p:commandButton>
+                            </div>
+                        </h:panelGroup>
+                        
+                        <h:panelGroup rendered="#{sessionInfoBean.sessionInfo == null}">
+                            <div class="no-session">
+                                <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: #dc3545;"></i>
+                                <h4>No hay sesión activa</h4>
+                                <p>No se pudo obtener información de la sesión actual.</p>
+                                <p:button value="Iniciar Sesión" 
+                                         outcome="/login.xhtml" 
+                                         icon="pi pi-sign-in"
+                                         styleClass="ui-button-primary"/>
+                            </div>
+                        </h:panelGroup>
+                    </div>
+
+                    <div class="p-col-12 p-md-4">
+                        <div class="security-tips">
+                            <h4><i class="pi pi-shield"></i> Consejos de Seguridad</h4>
+                            <ul>
+                                <li>Cierre su sesión al terminar de usar el sistema</li>
+                                <li>No comparta sus credenciales con otros usuarios</li>
+                                <li>Renueve su sesión si va a estar inactivo por un tiempo</li>
+                                <li>Use contraseñas seguras y cámbielas regularmente</li>
+                                <li>Reporte cualquier actividad sospechosa</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="session-status">
+                            <h4><i class="pi pi-chart-line"></i> Estado de la Sesión</h4>
+                            <div class="status-indicator">
+                                <div class="status-circle active"></div>
+                                <span>Activa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Auto-actualización cada 30 segundos -->
+                <p:poll interval="30" update="@form" />
+            </h:form>
+        </div>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="350">
+            <p:commandButton value="Sí" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no ui-button-flat" icon="pi pi-times"/>
+        </p:confirmDialog>
+
+        <style>
+            <![CDATA[
+            .card-header {
+                margin-bottom: 20px;
+                padding-bottom: 15px;
+                border-bottom: 1px solid #dee2e6;
+            }
+
+            .card-header h3 {
+                margin: 0 0 10px 0;
+                color: #495057;
+            }
+
+            .card-header p {
+                margin: 0;
+                color: #6c757d;
+            }
+
+            .session-details {
+                background: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 8px;
+                padding: 20px;
+                margin-bottom: 20px;
+            }
+
+            .detail-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 0;
+                border-bottom: 1px solid #e9ecef;
+            }
+
+            .detail-row:last-child {
+                border-bottom: none;
+            }
+
+            .detail-row label {
+                font-weight: 600;
+                color: #495057;
+                min-width: 140px;
+            }
+
+            .detail-row span {
+                color: #6c757d;
+                text-align: right;
+                flex: 1;
+            }
+
+            .role-badge {
+                background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+                color: white !important;
+                padding: 4px 12px;
+                border-radius: 12px;
+                font-size: 12px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            .session-id {
+                font-family: monospace;
+                font-size: 12px;
+                background: #e9ecef;
+                padding: 2px 6px;
+                border-radius: 4px;
+            }
+
+            .time-remaining {
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                justify-content: flex-end;
+            }
+
+            .session-actions {
+                display: flex;
+                gap: 15px;
+                justify-content: center;
+                margin-top: 20px;
+            }
+
+            .no-session {
+                text-align: center;
+                padding: 40px;
+                background: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 8px;
+            }
+
+            .no-session h4 {
+                color: #dc3545;
+                margin: 20px 0 10px 0;
+            }
+
+            .no-session p {
+                color: #6c757d;
+                margin-bottom: 20px;
+            }
+
+            .security-tips {
+                background: #e7f3ff;
+                border: 1px solid #b3d9ff;
+                border-radius: 8px;
+                padding: 20px;
+                margin-bottom: 20px;
+            }
+
+            .security-tips h4 {
+                margin: 0 0 15px 0;
+                color: #0056b3;
+            }
+
+            .security-tips ul {
+                margin: 0;
+                padding-left: 20px;
+            }
+
+            .security-tips li {
+                margin-bottom: 8px;
+                color: #495057;
+                font-size: 14px;
+            }
+
+            .session-status {
+                background: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 8px;
+                padding: 20px;
+            }
+
+            .session-status h4 {
+                margin: 0 0 15px 0;
+                color: #495057;
+            }
+
+            .status-indicator {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .status-circle {
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                animation: pulse 2s infinite;
+            }
+
+            .status-circle.active {
+                background: #28a745;
+            }
+
+            .status-circle.warning {
+                background: #ffc107;
+            }
+
+            @keyframes pulse {
+                0% { opacity: 1; }
+                50% { opacity: 0.5; }
+                100% { opacity: 1; }
+            }
+
+            @media (max-width: 768px) {
+                .session-actions {
+                    flex-direction: column;
+                }
+                
+                .session-actions .ui-button {
+                    width: 100%;
+                }
+                
+                .detail-row {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 5px;
+                }
+                
+                .detail-row span {
+                    text-align: left;
+                }
+            }
+            ]]>
+        </style>
+    </ui:define>
+</ui:composition>
+</html>

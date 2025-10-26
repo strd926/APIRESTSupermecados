@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <div class="access-denied-container">
+            <div class="access-denied-card">
+                <div class="access-denied-icon">
+                    <i class="pi pi-ban"></i>
+                </div>
+                
+                <h2 class="access-denied-title">🚫 Acceso Denegado</h2>
+                
+                <p class="access-denied-message">
+                    Lo sentimos, no tienes permisos suficientes para acceder a esta página.
+                </p>
+                
+                <div class="access-denied-info">
+                    <p><strong>Tu rol actual:</strong> #{securityContext.currentUserRole}</p>
+                    <p><strong>Usuario:</strong> #{securityContext.currentUserFullName}</p>
+                </div>
+                
+                <div class="access-denied-actions">
+                    <p:button value="Volver al Dashboard" 
+                             icon="pi pi-home"
+                             outcome="/home.xhtml"
+                             styleClass="btn-primary" />
+                    
+                    <p:button value="Contactar Administrador" 
+                             icon="pi pi-envelope"
+                             onclick="window.location.href='mailto:admin@clinica.com?subject=Solicitud de Acceso'"
+                             styleClass="btn-secondary" />
+                </div>
+                
+                <div class="access-denied-help">
+                    <h4>¿Necesitas acceso a esta funcionalidad?</h4>
+                    <p>Contacta al administrador del sistema para solicitar los permisos necesarios.</p>
+                </div>
+            </div>
+        </div>
+        
+        <style>
+            .access-denied-container {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                min-height: 60vh;
+                padding: 2rem;
+            }
+            
+            .access-denied-card {
+                background: white;
+                border-radius: 16px;
+                padding: 3rem;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+                text-align: center;
+                max-width: 500px;
+                width: 100%;
+            }
+            
+            .access-denied-icon {
+                font-size: 4rem;
+                color: #ef4444;
+                margin-bottom: 1.5rem;
+            }
+            
+            .access-denied-title {
+                color: #1f2937;
+                margin-bottom: 1rem;
+                font-size: 2rem;
+                font-weight: 700;
+            }
+            
+            .access-denied-message {
+                color: #6b7280;
+                font-size: 1.1rem;
+                margin-bottom: 2rem;
+                line-height: 1.6;
+            }
+            
+            .access-denied-info {
+                background: #f8fafc;
+                border-radius: 8px;
+                padding: 1.5rem;
+                margin-bottom: 2rem;
+                border-left: 4px solid #3b82f6;
+            }
+            
+            .access-denied-info p {
+                margin: 0.5rem 0;
+                color: #374151;
+            }
+            
+            .access-denied-actions {
+                display: flex;
+                gap: 1rem;
+                justify-content: center;
+                margin-bottom: 2rem;
+                flex-wrap: wrap;
+            }
+            
+            .access-denied-help {
+                border-top: 1px solid #e5e7eb;
+                padding-top: 2rem;
+                color: #6b7280;
+            }
+            
+            .access-denied-help h4 {
+                color: #374151;
+                margin-bottom: 0.5rem;
+                font-size: 1.1rem;
+            }
+            
+            .access-denied-help p {
+                margin: 0;
+                font-size: 0.95rem;
+            }
+            
+            .btn-primary {
+                background: #3b82f6 !important;
+                color: white !important;
+                border: none !important;
+                padding: 12px 24px !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                text-decoration: none !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+                transition: all 0.2s ease !important;
+            }
+            
+            .btn-primary:hover {
+                background: #2563eb !important;
+                transform: translateY(-1px) !important;
+                box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3) !important;
+            }
+            
+            .btn-secondary {
+                background: #6b7280 !important;
+                color: white !important;
+                border: none !important;
+                padding: 12px 24px !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                text-decoration: none !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+                transition: all 0.2s ease !important;
+            }
+            
+            .btn-secondary:hover {
+                background: #4b5563 !important;
+                transform: translateY(-1px) !important;
+                box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3) !important;
+            }
+            
+            @media (max-width: 768px) {
+                .access-denied-card {
+                    padding: 2rem;
+                    margin: 1rem;
+                }
+                
+                .access-denied-actions {
+                    flex-direction: column;
+                }
+                
+                .access-denied-title {
+                    font-size: 1.5rem;
+                }
+                
+                .access-denied-icon {
+                    font-size: 3rem;
+                }
+            }
+        </style>
+    </ui:define>
+</ui:composition>
+</html>

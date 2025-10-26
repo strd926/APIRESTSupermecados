@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Reportes del Sistema</ui:define>
+
+    <ui:define name="content">
+        <!-- Verificar acceso de administrador -->
+        <ui:fragment rendered="#{not securityContext.isAdmin()}">
+            <script>
+                window.location.href = '#{request.contextPath}/access-denied.xhtml';
+            </script>
+        </ui:fragment>
+        
+        <h2>📊 Reportes del Sistema</h2>
+
+        <h:form id="frmReportes">
+            <!-- Mensajes globales -->
+            <p:messages id="msgs" showDetail="true" closable="true" />
+
+            <!-- Reportes rápidos -->
+            <div class="card mb-3">
+                <h3 class="card-title">📊 Reportes Rápidos</h3>
+                <div class="quick-reports-grid">
+                    <p:commandButton value="Citas Semana" 
+                                   icon="pi pi-calendar"
+                                   styleClass="btn-primary quick-report-btn"
+                                   action="#{reporteBean.generarReporteCitasSemanal}"
+                                   ajax="false" />
+                    
+                    <p:commandButton value="Citas Mes" 
+                                   icon="pi pi-calendar"
+                                   styleClass="btn-primary quick-report-btn"
+                                   action="#{reporteBean.generarReporteCitasMensual}"
+                                   ajax="false" />
+                    
+                    <p:commandButton value="Ingresos Mes" 
+                                   icon="pi pi-money-bill"
+                                   styleClass="btn-primary quick-report-btn"
+                                   action="#{reporteBean.generarReporteIngresosMensual}"
+                                   ajax="false" />
+                    
+                    <p:commandButton value="Tratamientos" 
+                                   icon="pi pi-chart-bar"
+                                   styleClass="btn-primary quick-report-btn"
+                                   action="#{reporteBean.generarReporteTratamientosMesActual}"
+                                   ajax="false" />
+                    
+                    <p:commandButton value="Nuevos Pacientes" 
+                                   icon="pi pi-users"
+                                   styleClass="btn-primary quick-report-btn"
+                                   action="#{reporteBean.generarReportePacientesMesActual}"
+                                   ajax="false" />
+                </div>
+            </div>
+
+            <!-- Panel de filtros de fechas -->
+            <div class="card mb-3">
+                <h3 class="card-title">📅 Filtros de Fechas Rápidos</h3>
+                <div class="date-filters-grid">
+                    <p:commandButton value="Mes Actual" 
+                                   icon="pi pi-calendar"
+                                   styleClass="btn-secondary date-filter-btn"
+                                   action="#{reporteBean.establecerMesActual}"
+                                   update="frmReportes" />
+                    
+                    <p:commandButton value="Mes Anterior" 
+                                   icon="pi pi-calendar"
+                                   styleClass="btn-secondary date-filter-btn"
+                                   action="#{reporteBean.establecerMesAnterior}"
+                                   update="frmReportes" />
+                    
+                    <p:commandButton value="Últimos 3 Meses" 
+                                   icon="pi pi-calendar"
+                                   styleClass="btn-secondary date-filter-btn"
+                                   action="#{reporteBean.establecerUltimosTresMeses}"
+                                   update="frmReportes" />
+                </div>
+            </div>
+
+            <!-- Reportes detallados con paneles -->
+            
+            <!-- Reporte de Citas -->
+            <p:panel header="📋 Reporte de Citas" toggleable="true" collapsed="true" styleClass="mb-3 report-panel">
+                <div class="report-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="fechaInicioCitas" class="form-label">Fecha de Inicio:</label>
+                            <p:datePicker id="fechaInicioCitas" 
+                                        value="#{reporteBean.fechaInicioCitas}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fechaFinCitas" class="form-label">Fecha de Fin:</label>
+                            <p:datePicker id="fechaFinCitas" 
+                                        value="#{reporteBean.fechaFinCitas}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="odontologoCitas" class="form-label">Odontólogo:</label>
+                            <p:selectOneMenu id="odontologoCitas" 
+                                           value="#{reporteBean.odontologoSeleccionado}"
+                                           converter="odontologoConverter"
+                                           styleClass="form-select">
+                                <f:selectItem itemLabel="Todos los odontólogos" itemValue="#{null}" />
+                                <f:selectItems value="#{reporteBean.odontologosDisponibles}" 
+                                             var="odon" 
+                                             itemLabel="#{odon.nombreCompleto}" 
+                                             itemValue="#{odon}" />
+                            </p:selectOneMenu>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label"> </label>
+                            <p:commandButton value="Generar PDF" 
+                                           icon="pi pi-file-pdf"
+                                           styleClass="btn-primary report-generate-btn"
+                                           action="#{reporteBean.generarReporteCitas}"
+                                           ajax="false" />
+                        </div>
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Reporte de Ingresos -->
+            <p:panel header="💰 Reporte de Ingresos" toggleable="true" collapsed="true" styleClass="mb-3 report-panel">
+                <div class="report-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="fechaInicioIngresos" class="form-label">Fecha de Inicio:</label>
+                            <p:datePicker id="fechaInicioIngresos" 
+                                        value="#{reporteBean.fechaInicioIngresos}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fechaFinIngresos" class="form-label">Fecha de Fin:</label>
+                            <p:datePicker id="fechaFinIngresos" 
+                                        value="#{reporteBean.fechaFinIngresos}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Opciones:</label>
+                            <div class="checkbox-container">
+                                <p:selectBooleanCheckbox id="soloFacturasPagadas"
+                                                       value="#{reporteBean.soloFacturasPagadas}" 
+                                                       styleClass="form-checkbox" />
+                                <p:outputLabel for="soloFacturasPagadas" value="Solo facturas pagadas" 
+                                             styleClass="checkbox-label" />
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label"> </label>
+                            <p:commandButton value="Generar PDF" 
+                                           icon="pi pi-file-pdf"
+                                           styleClass="btn-primary report-generate-btn"
+                                           action="#{reporteBean.generarReporteIngresos}"
+                                           ajax="false" />
+                        </div>
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Reporte de Tratamientos -->
+            <p:panel header="🦷 Reporte de Tratamientos Más Demandados" toggleable="true" collapsed="true" styleClass="mb-3 report-panel">
+                <div class="report-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="fechaInicioTratamientos" class="form-label">Fecha de Inicio:</label>
+                            <p:datePicker id="fechaInicioTratamientos" 
+                                        value="#{reporteBean.fechaInicioTratamientos}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fechaFinTratamientos" class="form-label">Fecha de Fin:</label>
+                            <p:datePicker id="fechaFinTratamientos" 
+                                        value="#{reporteBean.fechaFinTratamientos}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="limiteTratamientos" class="form-label">Límite de Tratamientos:</label>
+                            <p:inputNumber id="limiteTratamientos" 
+                                         value="#{reporteBean.limiteTratamientos}"
+                                         minValue="5"
+                                         maxValue="50"
+                                         styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label"> </label>
+                            <p:commandButton value="Generar PDF" 
+                                           icon="pi pi-file-pdf"
+                                           styleClass="btn-primary report-generate-btn"
+                                           action="#{reporteBean.generarReporteTratamientos}"
+                                           ajax="false" />
+                        </div>
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Reporte de Nuevos Pacientes -->
+            <p:panel header="👥 Reporte de Nuevos Pacientes" toggleable="true" collapsed="true" styleClass="mb-3 report-panel">
+                <div class="report-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="fechaInicioPacientes" class="form-label">Fecha de Inicio:</label>
+                            <p:datePicker id="fechaInicioPacientes" 
+                                        value="#{reporteBean.fechaInicioPacientes}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fechaFinPacientes" class="form-label">Fecha de Fin:</label>
+                            <p:datePicker id="fechaFinPacientes" 
+                                        value="#{reporteBean.fechaFinPacientes}"
+                                        showIcon="true"
+                                        pattern="dd/MM/yyyy"
+                                        styleClass="form-input" />
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label"> </label>
+                            <p:commandButton value="Generar PDF" 
+                                           icon="pi pi-file-pdf"
+                                           styleClass="btn-primary report-generate-btn"
+                                           action="#{reporteBean.generarReporteNuevosPacientes}"
+                                           ajax="false" />
+                        </div>
+                    </div>
+                </div>
+            </p:panel>
+        </h:form>
+
+        <!-- Estilos CSS para mejorar la presentación -->
+        <style>
+            /* Reportes rápidos */
+            .quick-reports-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 15px;
+                margin-top: 15px;
+            }
+            
+            .quick-report-btn {
+                width: 100% !important;
+                min-height: 50px;
+                font-weight: 600;
+                border-radius: 8px;
+                transition: all 0.3s ease;
+            }
+            
+            .quick-report-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+            }
+            
+            /* Filtros de fechas */
+            .date-filters-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 12px;
+                margin-top: 15px;
+            }
+            
+            .date-filter-btn {
+                width: 100% !important;
+                min-height: 45px;
+                font-weight: 500;
+                border-radius: 6px;
+                transition: all 0.3s ease;
+            }
+            
+            .date-filter-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 3px 8px rgba(108, 117, 125, 0.3);
+            }
+            
+            /* Títulos de secciones */
+            .card-title {
+                margin: 0 0 10px 0;
+                color: #495057;
+                font-size: 1.2em;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            
+            /* Paneles de reportes */
+            .report-panel .ui-panel-content {
+                padding: 20px !important;
+            }
+            
+            .report-form {
+                max-width: 100%;
+            }
+            
+            .form-row {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 20px;
+                align-items: end;
+            }
+            
+            .form-group {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .form-label {
+                font-weight: 600;
+                color: #495057;
+                font-size: 14px;
+                margin-bottom: 5px;
+            }
+            
+            .form-input, .form-select {
+                width: 100%;
+                min-height: 40px;
+                border: 1px solid #ced4da;
+                border-radius: 6px;
+                padding: 8px 12px;
+                font-size: 14px;
+                transition: border-color 0.3s ease;
+            }
+            
+            .form-input:focus, .form-select:focus {
+                border-color: #007bff;
+                box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+            }
+            
+            .report-generate-btn {
+                width: 100% !important;
+                min-height: 45px;
+                font-weight: 600;
+                border-radius: 6px;
+                transition: all 0.3s ease;
+            }
+            
+            .report-generate-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+            }
+            
+            /* Checkbox styling */
+            .checkbox-container {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-top: 8px;
+                padding: 10px;
+                background-color: #f8f9fa;
+                border-radius: 6px;
+                border: 1px solid #e9ecef;
+            }
+            
+            .checkbox-label {
+                font-weight: 500;
+                color: #495057;
+                font-size: 14px;
+            }
+            
+            /* Responsive design */
+            @media (max-width: 768px) {
+                .quick-reports-grid {
+                    grid-template-columns: 1fr;
+                    gap: 10px;
+                }
+                
+                .date-filters-grid {
+                    grid-template-columns: 1fr;
+                    gap: 10px;
+                }
+                
+                .form-row {
+                    grid-template-columns: 1fr;
+                    gap: 15px;
+                }
+                
+                .quick-report-btn, .date-filter-btn {
+                    min-height: 45px;
+                }
+                
+                .report-panel .ui-panel-content {
+                    padding: 15px !important;
+                }
+            }
+            
+            @media (min-width: 769px) and (max-width: 1024px) {
+                .quick-reports-grid {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+                
+                .form-row {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+            }
+            
+            @media (min-width: 1025px) {
+                .quick-reports-grid {
+                    grid-template-columns: repeat(3, 1fr);
+                }
+                
+                .form-row {
+                    grid-template-columns: repeat(4, 1fr);
+                }
+            }
+        </style>
+
+    </ui:define>
+</ui:composition>
+</html>

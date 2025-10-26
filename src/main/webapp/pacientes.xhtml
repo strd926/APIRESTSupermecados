@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <h2>Gestión de Pacientes</h2>
+
+        <h:form id="frmPacientes">
+            <!-- Barra superior con búsqueda y botón -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="filtroNombre" 
+                               value="#{pacienteBean.filtroNombre}" 
+                               placeholder="Buscar pacientes por nombre..."
+                               styleClass="search-input">
+                        <p:ajax event="keyup" update="dtPacientes" delay="300" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nuevo Paciente" 
+                               icon="pi pi-plus" 
+                               styleClass="btn-primary"
+                               action="#{pacienteBean.newItem()}"
+                               update="dlgPaciente"
+                               oncomplete="PF('dlgPaciente').show()" />
+            </div>
+
+            <!-- Filtros avanzados -->
+            <p:panel header="Filtros Avanzados" toggleable="true" collapsed="true" styleClass="mb-3">
+                <div class="p-grid p-align-center">
+                    <div class="p-col-12 p-md-3">
+                        <p:outputLabel for="filtroDpi" value="DPI:" />
+                        <p:inputText id="filtroDpi" 
+                                   value="#{pacienteBean.filtroDpi}" 
+                                   placeholder="Buscar por DPI">
+                            <p:ajax event="keyup" update="dtPacientes" delay="500" />
+                        </p:inputText>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-3">
+                        <p:outputLabel for="filtroEdadMin" value="Edad Mínima:" />
+                        <p:inputNumber id="filtroEdadMin" 
+                                     value="#{pacienteBean.filtroEdadMinima}" 
+                                     decimalPlaces="0"
+                                     minValue="0"
+                                     maxValue="120">
+                            <p:ajax event="change" update="dtPacientes" />
+                        </p:inputNumber>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-3">
+                        <p:outputLabel for="filtroEdadMax" value="Edad Máxima:" />
+                        <p:inputNumber id="filtroEdadMax" 
+                                     value="#{pacienteBean.filtroEdadMaxima}" 
+                                     decimalPlaces="0"
+                                     minValue="0"
+                                     maxValue="120">
+                            <p:ajax event="change" update="dtPacientes" />
+                        </p:inputNumber>
+                    </div>
+                    
+                    <div class="p-col-12 p-md-3">
+                        <p:commandButton value="Limpiar Filtros" 
+                                       icon="pi pi-filter-slash"
+                                       styleClass="ui-button-secondary"
+                                       action="#{pacienteBean.limpiarFiltros()}"
+                                       update="filtroDpi, filtroEdadMin, filtroEdadMax, dtPacientes" />
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Tabla de pacientes -->
+            <p:dataTable id="dtPacientes" 
+                        value="#{pacienteBean.list}" 
+                        var="paciente"
+                        paginator="true" 
+                        rows="10"
+                        paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                        currentPageReportTemplate="Mostrando {startRecord} - {endRecord} de {totalRecords} pacientes"
+                        rowsPerPageTemplate="5,10,15,20"
+                        emptyMessage="No se encontraron pacientes">
+
+                <p:column headerText="ID" sortBy="#{paciente.id}" style="width: 60px">
+                    <h:outputText value="#{paciente.id}" />
+                </p:column>
+
+                <p:column headerText="Nombre Completo" sortBy="#{paciente.nombreCompleto}">
+                    <h:outputText value="#{paciente.nombreCompleto}" />
+                </p:column>
+
+                <p:column headerText="DPI" sortBy="#{paciente.dpi}" style="width: 120px">
+                    <h:outputText value="#{paciente.dpi}" />
+                </p:column>
+
+                <p:column headerText="Edad" sortBy="#{paciente.edad}" style="width: 80px">
+                    <h:outputText value="#{paciente.edad}" />
+                    <h:outputText value=" años" />
+                </p:column>
+
+                <p:column headerText="Teléfono" sortBy="#{paciente.telefono}" style="width: 120px">
+                    <h:outputText value="#{paciente.telefono}" />
+                </p:column>
+
+                <p:column headerText="Alergias" style="width: 100px">
+                    <p:tag value="Sí" severity="warning" rendered="#{paciente.tieneAlergias()}" />
+                    <p:tag value="No" severity="success" rendered="#{!paciente.tieneAlergias()}" />
+                </p:column>
+
+                <p:column headerText="Condiciones" style="width: 100px">
+                    <p:tag value="Sí" severity="info" rendered="#{paciente.tieneCondicionesMedicas()}" />
+                    <p:tag value="No" severity="success" rendered="#{!paciente.tieneCondicionesMedicas()}" />
+                </p:column>
+
+                <p:column headerText="Fecha Registro" sortBy="#{paciente.fechaCreacion}" style="width: 120px">
+                    <h:outputText value="#{paciente.fechaCreacion}">
+                        <f:convertDateTime pattern="dd/MM/yyyy" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Acciones" style="width: 120px">
+                    <div class="action-buttons">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       styleClass="btn-action btn-edit"
+                                       action="#{pacienteBean.edit(paciente)}"
+                                       update="dlgPaciente"
+                                       oncomplete="PF('dlgPaciente').show()">
+                            <p:resetInput target="dlgPaciente" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="pi pi-trash" 
+                                       title="Eliminar"
+                                       styleClass="btn-action btn-deactivate"
+                                       action="#{pacienteBean.delete(paciente)}"
+                                       update="dtPacientes, :global:msgs">
+                            <p:confirm header="Confirmar Eliminación" 
+                                     message="¿Está seguro de eliminar este paciente? Esta acción no se puede deshacer." 
+                                     icon="pi pi-exclamation-triangle" />
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+        </h:form>
+
+        <!-- Diálogo para crear/editar paciente -->
+        <p:dialog id="dlgPaciente" 
+                  widgetVar="dlgPaciente" 
+                  header="#{pacienteBean.selected.id == null ? 'Nuevo Paciente' : 'Editar Paciente'}"
+                  modal="true" 
+                  resizable="false"
+                  width="800"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmPaciente">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Fila 1: Nombre Completo y DPI -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="nombreCompleto" class="form-label">Nombre Completo *</label>
+                                <p:inputText id="nombreCompleto" 
+                                           value="#{pacienteBean.selected.nombreCompleto}" 
+                                           required="true"
+                                           requiredMessage="El nombre completo es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="nombreCompleto" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="dpi" class="form-label">DPI *</label>
+                                <p:inputText id="dpi" 
+                                           value="#{pacienteBean.selected.dpi}" 
+                                           required="true"
+                                           requiredMessage="El DPI es requerido"
+                                           maxlength="13"
+                                           styleClass="form-input" />
+                                <p:message for="dpi" styleClass="form-error" />
+                                <small class="form-help">Ingrese 13 dígitos sin espacios ni guiones</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Fecha de Nacimiento y Teléfono -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fechaNacimiento" class="form-label">Fecha de Nacimiento *</label>
+                                <p:datePicker id="fechaNacimiento" 
+                                            value="#{pacienteBean.selected.fechaNacimiento}" 
+                                            required="true"
+                                            requiredMessage="La fecha de nacimiento es requerida"
+                                            maxDate="#{pacienteBean.fechaMaxima}"
+                                            minDate="#{pacienteBean.fechaMinima}"
+                                            showIcon="true"
+                                            pattern="dd/MM/yyyy"
+                                            styleClass="form-input" />
+                                <p:message for="fechaNacimiento" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="telefono" class="form-label">Teléfono</label>
+                                <p:inputText id="telefono" 
+                                           value="#{pacienteBean.selected.telefono}" 
+                                           styleClass="form-input" />
+                                <p:message for="telefono" styleClass="form-error" />
+                                <small class="form-help">Formato: +502XXXXXXXX o XXXXXXXX</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 3: Dirección -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="direccion" class="form-label">Dirección</label>
+                                <p:inputText id="direccion" 
+                                           value="#{pacienteBean.selected.direccion}" 
+                                           styleClass="form-input" />
+                                <p:message for="direccion" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Fila 4: Alergias -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="alergias" class="form-label">Alergias</label>
+                                <p:inputTextarea id="alergias" 
+                                               value="#{pacienteBean.selected.alergias}" 
+                                               rows="3"
+                                               styleClass="form-input" />
+                                <p:message for="alergias" styleClass="form-error" />
+                                <small class="form-help">Describa cualquier alergia conocida (medicamentos, alimentos, etc.)</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 5: Condiciones Médicas -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="condicionesMedicas" class="form-label">Condiciones Médicas Previas</label>
+                                <p:inputTextarea id="condicionesMedicas" 
+                                               value="#{pacienteBean.selected.condicionesMedicas}" 
+                                               rows="3"
+                                               styleClass="form-input" />
+                                <p:message for="condicionesMedicas" styleClass="form-error" />
+                                <small class="form-help">Enfermedades, cirugías previas, medicamentos actuales, etc.</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 6: Observaciones -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="observaciones" class="form-label">Observaciones</label>
+                                <p:inputTextarea id="observaciones" 
+                                               value="#{pacienteBean.selected.observaciones}" 
+                                               rows="2"
+                                               styleClass="form-input" />
+                                <p:message for="observaciones" styleClass="form-error" />
+                                <small class="form-help">Información adicional relevante</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{pacienteBean.cancelar()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgPaciente').hide()" />
+                    
+                    <p:commandButton value="Guardar" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{pacienteBean.save()}"
+                                   update="frmPaciente, :frmPacientes:dtPacientes, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgPaciente').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo de confirmación -->
+        <p:confirmDialog global="true" 
+                        showEffect="fade" 
+                        hideEffect="fade" 
+                        responsive="true" 
+                        width="400">
+            <p:commandButton value="No" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-no ui-button-flat ui-button-plain" 
+                           icon="pi pi-times" />
+            <p:commandButton value="Sí" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-yes" 
+                           icon="pi pi-check" />
+        </p:confirmDialog>
+
+    </ui:define>
+</ui:composition>
+</html>

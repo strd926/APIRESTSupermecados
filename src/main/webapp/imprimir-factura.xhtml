@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core">
+
+<h:head>
+    <title>Imprimir Factura</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background: white;
+        }
+        .header { 
+            text-align: center; 
+            border-bottom: 2px solid #333; 
+            padding-bottom: 20px; 
+            margin-bottom: 20px; 
+        }
+        .info-section { 
+            margin-bottom: 20px; 
+        }
+        .info-row { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 10px; 
+        }
+        .totals { 
+            border-top: 2px solid #333; 
+            padding-top: 20px; 
+            margin-top: 20px; 
+        }
+        .total-row { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 5px; 
+        }
+        .final-total { 
+            font-weight: bold; 
+            font-size: 18px; 
+            border-top: 1px solid #333; 
+            padding-top: 10px; 
+        }
+        .no-print {
+            margin-top: 30px;
+            text-align: center;
+        }
+        @media print {
+            .no-print { display: none; }
+            body { margin: 0; }
+        }
+    </style>
+    <script>
+        window.onload = function() {
+            window.print();
+        }
+    </script>
+</h:head>
+
+<h:body>
+    <h:outputText value="#{sessionScope.facturaHtml}" escape="false" />
+    
+    <div class="no-print">
+        <button onclick="window.print()">🖨️ Imprimir</button>
+        <button onclick="window.close()">❌ Cerrar</button>
+    </div>
+</h:body>
+</html>

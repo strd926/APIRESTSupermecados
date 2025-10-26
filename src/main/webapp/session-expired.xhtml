@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <title>Sesión Expirada - Sistema Clínica Odontológica</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+</h:head>
+
+<h:body>
+    <div class="error-container">
+        <div class="error-card">
+            <div class="error-icon">
+                <i class="pi pi-clock" style="font-size: 4rem; color: #f39c12;"></i>
+            </div>
+            
+            <h1>Sesión Expirada</h1>
+            <p>Su sesión ha expirado por inactividad. Por favor, inicie sesión nuevamente para continuar.</p>
+            
+            <div class="session-info">
+                <div class="info-item">
+                    <i class="pi pi-info-circle"></i>
+                    <span>Las sesiones expiran después de 30 minutos de inactividad</span>
+                </div>
+                <div class="info-item">
+                    <i class="pi pi-shield"></i>
+                    <span>Esto es una medida de seguridad para proteger su información</span>
+                </div>
+            </div>
+            
+            <div class="error-actions">
+                <p:button value="Iniciar Sesión" 
+                         outcome="login" 
+                         icon="pi pi-sign-in"
+                         styleClass="ui-button-primary"/>
+                
+                <p:button value="Volver al Inicio" 
+                         outcome="home" 
+                         icon="pi pi-home"
+                         styleClass="ui-button-secondary"/>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        <![CDATA[
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+        }
+
+        .error-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            text-align: center;
+        }
+
+        .error-icon {
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #f39c12;
+            margin: 20px 0;
+            font-size: 2rem;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .session-info {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .info-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .info-item i {
+            color: #007ad9;
+            font-size: 1.2rem;
+        }
+
+        .error-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 480px) {
+            .error-actions {
+                flex-direction: column;
+            }
+            
+            .error-actions .ui-button {
+                width: 100%;
+            }
+            
+            .session-info {
+                text-align: center;
+            }
+            
+            .info-item {
+                justify-content: center;
+            }
+        }
+        ]]>
+    </style>
+</h:body>
+</html>

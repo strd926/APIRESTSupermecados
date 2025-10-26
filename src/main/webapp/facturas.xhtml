@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="http://xmlns.jcp.org/jsf/html"
+    xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:p="http://primefaces.org/ui"
+    xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Gestión de Facturas</ui:define>
+
+    <ui:define name="content">
+        <!-- Verificar acceso de administrador o recepcionista -->
+        <ui:fragment rendered="#{not (securityContext.isAdmin() or securityContext.isRecepcionista())}">
+            <script>
+                window.location.href = '#{request.contextPath}/access-denied.xhtml';
+            </script>
+        </ui:fragment>
+        
+        <h2>💰 Gestión de Facturas</h2>
+
+        <h:form id="frmFacturas">
+            <!-- Mensajes globales -->
+            <p:messages id="msgs" showDetail="true" closable="true" />
+
+            <!-- Barra superior con búsqueda y botón -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="filtroNumero" value="#{facturaBean.filtroNumero}"
+                        placeholder="Buscar por número de factura o paciente..." styleClass="search-input">
+                        <p:ajax event="keyup" update="dtFacturas" delay="300"
+                            listener="#{facturaBean.aplicarFiltros}" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nueva Factura" icon="pi pi-plus" styleClass="btn-primary"
+                    action="#{facturaBean.mostrarDialogoGenerar}" update="dlgGenerar"
+                    oncomplete="PF('dlgGenerar').show()" />
+            </div>
+
+            <!-- Filtros avanzados -->
+            <p:panel header="Filtros Avanzados" toggleable="true" collapsed="true" styleClass="mb-3">
+                <div class="p-grid p-align-center">
+                    <div class="p-col-12 p-md-3">
+                        <p:outputLabel for="filtroEstado" value="Estado:" />
+                        <p:selectOneMenu id="filtroEstado" value="#{facturaBean.filtroEstado}" styleClass="form-select">
+                            <f:selectItem itemLabel="Todos los estados" itemValue="#{null}" />
+                            <f:selectItem itemLabel="Pendiente" itemValue="PENDIENTE" />
+                            <f:selectItem itemLabel="Parcialmente Pagado" itemValue="PARCIALMENTE_PAGADO" />
+                            <f:selectItem itemLabel="Pagado" itemValue="PAGADO" />
+                            <f:selectItem itemLabel="Anulado" itemValue="ANULADO" />
+                            <p:ajax event="change" update="dtFacturas" listener="#{facturaBean.aplicarFiltros}" />
+                        </p:selectOneMenu>
+                    </div>
+
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroFechaInicio" value="Desde:" />
+                        <p:datePicker id="filtroFechaInicio" value="#{facturaBean.filtroFechaInicio}" showIcon="true"
+                            pattern="dd/MM/yyyy">
+                            <p:ajax event="dateSelect" update="dtFacturas" listener="#{facturaBean.aplicarFiltros}" />
+                        </p:datePicker>
+                    </div>
+
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroFechaFin" value="Hasta:" />
+                        <p:datePicker id="filtroFechaFin" value="#{facturaBean.filtroFechaFin}" showIcon="true"
+                            pattern="dd/MM/yyyy">
+                            <p:ajax event="dateSelect" update="dtFacturas" listener="#{facturaBean.aplicarFiltros}" />
+                        </p:datePicker>
+                    </div>
+
+                    <div class="p-col-12 p-md-2">
+                        <p:outputLabel for="filtroMontoMin" value="Monto Mín:" />
+                        <p:inputNumber id="filtroMontoMin" value="#{facturaBean.filtroMontoMinimo}" prefix="Q"
+                            decimalPlaces="2" minValue="0">
+                            <p:ajax event="change" update="dtFacturas" listener="#{facturaBean.aplicarFiltros}" />
+                        </p:inputNumber>
+                    </div>
+
+                    <div class="p-col-12 p-md-3">
+                        <p:commandButton value="Limpiar Filtros" icon="pi pi-filter-slash"
+                            styleClass="ui-button-secondary" action="#{facturaBean.limpiarFiltros()}"
+                            update="filtroNumero, filtroEstado, filtroFechaInicio, filtroFechaFin, filtroMontoMin, dtFacturas" />
+                    </div>
+                </div>
+            </p:panel>
+
+            <!-- Tabla de facturas -->
+            <p:dataTable id="dtFacturas" value="#{facturaBean.facturasFiltradas}" var="factura" paginator="true"
+                rows="10"
+                paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                currentPageReportTemplate="Mostrando {startRecord} - {endRecord} de {totalRecords} facturas"
+                rowsPerPageTemplate="5,10,15,20" emptyMessage="No se encontraron facturas">
+
+                <p:column headerText="ID" sortBy="#{factura.id}" style="width: 60px">
+                    <h:outputText value="#{factura.id}" />
+                </p:column>
+
+                <p:column headerText="Número" sortBy="#{factura.numeroFactura}" style="width: 120px">
+                    <h:outputText value="#{factura.numeroFactura}" />
+                </p:column>
+
+                <p:column headerText="Paciente" sortBy="#{factura.cita.paciente.nombreCompleto}">
+                    <h:outputText value="#{factura.cita.paciente.nombreCompleto}" />
+                </p:column>
+
+                <p:column headerText="Tratamiento" sortBy="#{factura.cita.tratamiento.nombre}" style="width: 150px">
+                    <h:outputText value="#{factura.cita.tratamiento.nombre}"
+                        style="display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                        title="#{factura.cita.tratamiento.nombre}" />
+                </p:column>
+
+                <p:column headerText="Fecha" sortBy="#{factura.fechaCreacion}" style="width: 100px">
+                    <h:outputText value="#{factura.fechaCreacion}">
+                        <f:convertDateTime pattern="dd/MM/yyyy" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Total" sortBy="#{factura.total}" style="width: 100px">
+                    <h:outputText value="Q#{factura.total}">
+                        <f:convertNumber pattern="#,##0.00" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Pagado" sortBy="#{factura.montoPagado}" style="width: 100px">
+                    <h:outputText value="Q#{factura.montoPagado}">
+                        <f:convertNumber pattern="#,##0.00" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Saldo" style="width: 100px">
+                    <h:outputText value="Q#{facturaBean.calcularSaldoPendiente(factura)}">
+                        <f:convertNumber pattern="#,##0.00" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Estado" sortBy="#{factura.estado}" style="width: 120px">
+                    <p:tag value="#{factura.estado}" severity="#{factura.estado == 'PAGADO' ? 'success' : 
+                                     (factura.estado == 'PENDIENTE' ? 'warning' : 
+                                     (factura.estado == 'PARCIALMENTE_PAGADO' ? 'info' : 'danger'))}" />
+                </p:column>
+
+                <p:column headerText="Acciones" style="width: 200px">
+                    <div class="action-buttons">
+                        <!-- Imprimir - Siempre disponible -->
+                        <p:commandButton icon="pi pi-print" title="Imprimir Factura"
+                            styleClass="btn-action btn-secondary" action="#{facturaBean.imprimirFactura(factura)}"
+                            ajax="false" />
+
+                        <!-- Aplicar Descuento -->
+                        <p:commandButton icon="pi pi-percentage" title="Aplicar Descuento"
+                            styleClass="btn-action btn-edit"
+                            rendered="#{factura.estado != 'PAGADO' and factura.estado != 'ANULADO'}"
+                            action="#{facturaBean.seleccionarFactura(factura)}" update="dlgDescuento"
+                            oncomplete="PF('dlgDescuento').show()">
+                            <p:resetInput target="dlgDescuento" />
+                        </p:commandButton>
+
+                        <!-- Registrar Pago -->
+                        <p:commandButton icon="pi pi-money-bill" title="Registrar Pago"
+                            styleClass="btn-action btn-activate"
+                            rendered="#{facturaBean.calcularSaldoPendiente(factura).doubleValue() > 0}"
+                            action="#{facturaBean.seleccionarFactura(factura)}" update="dlgPago"
+                            oncomplete="PF('dlgPago').show()">
+                            <p:resetInput target="dlgPago" />
+                        </p:commandButton>
+
+                        <!-- Anular Factura -->
+                        <p:commandButton icon="pi pi-times" title="Anular Factura"
+                            styleClass="btn-action btn-deactivate"
+                            rendered="#{factura.estado == 'PENDIENTE' and factura.montoPagado.doubleValue() == 0}"
+                            action="#{facturaBean.seleccionarFactura(factura)}" update="dlgAnular"
+                            oncomplete="PF('dlgAnular').show()">
+                            <p:resetInput target="dlgAnular" />
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+
+        </h:form>
+
+        <!-- Diálogo para generar factura -->
+        <p:dialog id="dlgGenerar" widgetVar="dlgGenerar" header="Generar Nueva Factura" modal="true" resizable="false"
+            width="800" styleClass="modern-dialog">
+
+            <h:form id="frmGenerar">
+                <div class="dialog-content">
+                    <h:panelGroup rendered="#{facturaBean.citasCompletadas.size() > 0}">
+                        <p><strong>Selecciona una cita completada para generar la factura:</strong></p>
+
+                        <p:dataTable value="#{facturaBean.citasCompletadas}" var="cita" styleClass="mb-3"
+                            emptyMessage="No hay citas completadas disponibles">
+
+                            <p:column headerText="Paciente">
+                                <h:outputText value="#{cita.paciente.nombreCompleto}" />
+                            </p:column>
+
+                            <p:column headerText="Tratamiento">
+                                <h:outputText value="#{cita.tratamiento.nombre}" />
+                            </p:column>
+
+                            <p:column headerText="Costo">
+                                <h:outputText value="Q#{cita.tratamiento.costo}">
+                                    <f:convertNumber pattern="#,##0.00" />
+                                </h:outputText>
+                            </p:column>
+
+                            <p:column headerText="Fecha">
+                                <h:outputText value="#{cita.fechaHora}">
+                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" />
+                                </h:outputText>
+                            </p:column>
+
+                            <p:column headerText="Acción">
+                                <p:commandButton value="Generar Factura" icon="pi pi-plus" styleClass="btn-primary"
+                                    action="#{facturaBean.generarFacturaDesdesCita}"
+                                    update=":frmFacturas:dtFacturas, :frmFacturas:msgs"
+                                    oncomplete="PF('dlgGenerar').hide()">
+                                    <f:setPropertyActionListener target="#{facturaBean.citaSeleccionadaId}"
+                                        value="#{cita.id}" />
+                                </p:commandButton>
+                            </p:column>
+                        </p:dataTable>
+                    </h:panelGroup>
+
+                    <h:panelGroup rendered="#{facturaBean.citasCompletadas.size() == 0}">
+                        <div class="empty-state">
+                            <i class="pi pi-info-circle" style="font-size: 2rem; color: #6c757d;"></i>
+                            <h4>No hay citas completadas disponibles</h4>
+                            <p>Para generar facturas necesitas citas en estado "COMPLETADA".</p>
+                        </div>
+                    </h:panelGroup>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cerrar" icon="pi pi-times" styleClass="btn-secondary"
+                        action="#{facturaBean.ocultarDialogoGenerar}" immediate="true"
+                        oncomplete="PF('dlgGenerar').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo para aplicar descuento -->
+        <p:dialog id="dlgDescuento" widgetVar="dlgDescuento" header="Aplicar Descuento" modal="true" resizable="false"
+            width="500" styleClass="modern-dialog">
+
+            <h:form id="frmDescuento">
+                <div class="dialog-content">
+                    <h:panelGroup rendered="#{facturaBean.facturaSeleccionada != null}">
+                        <div class="info-section">
+                            <p><strong>Factura:</strong> #{facturaBean.facturaSeleccionada.numeroFactura}</p>
+                            <p><strong>Total actual:</strong> Q#{facturaBean.facturaSeleccionada.total}</p>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="porcentajeDescuento" class="form-label">Porcentaje de descuento
+                                        *</label>
+                                    <p:inputNumber id="porcentajeDescuento" value="#{facturaBean.porcentajeDescuento}"
+                                        suffix="%" minValue="0" maxValue="100" required="true"
+                                        requiredMessage="El porcentaje de descuento es requerido"
+                                        styleClass="form-input" />
+                                    <p:message for="porcentajeDescuento" styleClass="form-error" />
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="motivoDescuento" class="form-label">Motivo del descuento</label>
+                                    <p:inputTextarea id="motivoDescuento" value="#{facturaBean.motivoDescuento}"
+                                        rows="3" styleClass="form-input" />
+                                    <p:message for="motivoDescuento" styleClass="form-error" />
+                                    <small class="form-help">Explique el motivo del descuento aplicado</small>
+                                </div>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" icon="pi pi-times" styleClass="btn-secondary" immediate="true"
+                        oncomplete="PF('dlgDescuento').hide()" />
+
+                    <p:commandButton value="Aplicar Descuento" icon="pi pi-check" styleClass="btn-primary"
+                        action="#{facturaBean.aplicarDescuento}"
+                        update="frmDescuento, :frmFacturas:dtFacturas, :frmFacturas:msgs"
+                        oncomplete="if (!args.validationFailed) PF('dlgDescuento').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo para registrar pago -->
+        <p:dialog id="dlgPago" widgetVar="dlgPago" header="Registrar Pago" modal="true" resizable="false" width="500"
+            styleClass="modern-dialog">
+
+            <h:form id="frmPago">
+                <div class="dialog-content">
+                    <h:panelGroup rendered="#{facturaBean.facturaSeleccionada != null}">
+                        <div class="info-section">
+                            <p><strong>Factura:</strong> #{facturaBean.facturaSeleccionada.numeroFactura}</p>
+                            <p><strong>Saldo pendiente:</strong>
+                                Q#{facturaBean.calcularSaldoPendiente(facturaBean.facturaSeleccionada)}</p>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="montoPago" class="form-label">Monto del pago *</label>
+                                    <p:inputNumber id="montoPago" value="#{facturaBean.nuevoPago.monto}" prefix="Q"
+                                        minValue="0.01" decimalPlaces="2" required="true"
+                                        requiredMessage="El monto del pago es requerido" styleClass="form-input" />
+                                    <p:message for="montoPago" styleClass="form-error" />
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="metodoPago" class="form-label">Método de pago *</label>
+                                    <p:selectOneMenu id="metodoPago" value="#{facturaBean.metodoPagoSeleccionado}"
+                                        required="true" requiredMessage="El método de pago es requerido"
+                                        styleClass="form-select">
+                                        <f:selectItem itemLabel="Seleccione un método..." itemValue="" />
+                                        <f:selectItems value="#{facturaBean.metodosPago}" var="metodo"
+                                            itemLabel="#{metodo}" itemValue="#{metodo}" />
+                                    </p:selectOneMenu>
+                                    <p:message for="metodoPago" styleClass="form-error" />
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="referenciaPago" class="form-label">Referencia (opcional)</label>
+                                    <p:inputText id="referenciaPago" value="#{facturaBean.nuevoPago.referencia}"
+                                        styleClass="form-input" />
+                                    <p:message for="referenciaPago" styleClass="form-error" />
+                                    <small class="form-help">Número de transacción, cheque, etc.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" icon="pi pi-times" styleClass="btn-secondary" immediate="true"
+                        oncomplete="PF('dlgPago').hide()" />
+
+                    <p:commandButton value="Registrar Pago" icon="pi pi-check" styleClass="btn-primary"
+                        action="#{facturaBean.registrarPago}"
+                        update="frmPago, :frmFacturas:dtFacturas, :frmFacturas:msgs"
+                        oncomplete="if (!args.validationFailed) PF('dlgPago').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo para anular factura -->
+        <p:dialog id="dlgAnular" widgetVar="dlgAnular" header="Anular Factura" modal="true" resizable="false"
+            width="500" styleClass="modern-dialog">
+
+            <h:form id="frmAnular">
+                <div class="dialog-content">
+                    <h:panelGroup rendered="#{facturaBean.facturaSeleccionada != null}">
+                        <div class="warning-section">
+                            <i class="pi pi-exclamation-triangle" style="font-size: 2rem; color: #dc3545;"></i>
+                            <h4>¿Está seguro de anular la factura #{facturaBean.facturaSeleccionada.numeroFactura}?</h4>
+                            <p>Esta acción no se puede deshacer.</p>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="motivoAnulacion" class="form-label">Motivo de anulación *</label>
+                                    <p:inputTextarea id="motivoAnulacion" value="#{facturaBean.motivoAnulacion}"
+                                        rows="3" required="true" requiredMessage="El motivo de anulación es requerido"
+                                        styleClass="form-input" />
+                                    <p:message for="motivoAnulacion" styleClass="form-error" />
+                                    <small class="form-help">Explique el motivo por el cual se anula la factura</small>
+                                </div>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" icon="pi pi-times" styleClass="btn-secondary" immediate="true"
+                        oncomplete="PF('dlgAnular').hide()" />
+
+                    <p:commandButton value="Anular Factura" icon="pi pi-check" styleClass="btn-deactivate"
+                        action="#{facturaBean.anularFactura}"
+                        update="frmAnular, :frmFacturas:dtFacturas, :frmFacturas:msgs"
+                        oncomplete="if (!args.validationFailed) PF('dlgAnular').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo de confirmación -->
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="400">
+            <h:form>
+                <p:commandButton value="No" type="button"
+                    styleClass="ui-confirmdialog-no ui-button-flat ui-button-plain" icon="pi pi-times" />
+                <p:commandButton value="Sí" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check" />
+            </h:form>
+        </p:confirmDialog>
+
+    </ui:define>
+</ui:composition>
+
+</html>

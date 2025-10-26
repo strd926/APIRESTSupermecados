@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="content">
+        <!-- Verificar acceso de administrador -->
+        <ui:fragment rendered="#{not securityContext.isAdmin()}">
+            <script>
+                window.location.href = '#{request.contextPath}/access-denied.xhtml';
+            </script>
+        </ui:fragment>
+        
+        <h2>Gestión de Usuarios</h2>
+
+        <h:form id="frmUsuarios">
+            <!-- Barra superior con búsqueda y botón -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="filtroNombre" 
+                               value="#{usuarioBean.filtroNombre}" 
+                               placeholder="Buscar usuarios por nombre..."
+                               styleClass="search-input">
+                        <p:ajax event="keyup" update="dtUsuarios" delay="300" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nuevo Usuario" 
+                               icon="pi pi-plus" 
+                               styleClass="btn-primary"
+                               action="#{usuarioBean.newItem()}"
+                               update="dlgUsuario"
+                               oncomplete="PF('dlgUsuario').show()" />
+            </div>
+
+            <!-- Tabla de usuarios -->
+            <p:dataTable id="dtUsuarios" 
+                        value="#{usuarioBean.list}" 
+                        var="usuario"
+                        paginator="true" 
+                        rows="10"
+                        paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                        currentPageReportTemplate="Mostrando {startRecord} - {endRecord} de {totalRecords} usuarios"
+                        rowsPerPageTemplate="5,10,15"
+                        emptyMessage="No se encontraron usuarios">
+
+                <p:column headerText="ID" sortBy="#{usuario.id}" style="width: 60px">
+                    <h:outputText value="#{usuario.id}" />
+                </p:column>
+
+                <p:column headerText="Usuario" sortBy="#{usuario.username}">
+                    <h:outputText value="#{usuario.username}" />
+                </p:column>
+
+                <p:column headerText="Nombre Completo" sortBy="#{usuario.nombreCompleto}">
+                    <h:outputText value="#{usuario.nombreCompleto}" />
+                </p:column>
+
+                <p:column headerText="Email" sortBy="#{usuario.email}">
+                    <h:outputText value="#{usuario.email}" />
+                </p:column>
+
+                <p:column headerText="Rol" sortBy="#{usuario.rol}">
+                    <p:tag value="#{usuario.rol.displayName}" 
+                           severity="#{usuario.rol == 'ADMINISTRADOR' ? 'danger' : (usuario.rol == 'ODONTOLOGO' ? 'info' : 'success')}" />
+                </p:column>
+
+                <p:column headerText="Estado" style="width: 100px">
+                    <p:tag value="#{usuario.activo ? 'Activo' : 'Inactivo'}" 
+                           severity="#{usuario.activo ? 'success' : 'warning'}" />
+                </p:column>
+
+                <p:column headerText="Último Acceso" sortBy="#{usuario.ultimoAcceso}" style="width: 150px">
+                    <h:outputText value="#{usuario.ultimoAcceso}">
+                        <f:convertDateTime pattern="dd/MM/yyyy HH:mm" />
+                    </h:outputText>
+                </p:column>
+
+                <p:column headerText="Acciones" style="width: 220px">
+                    <div class="action-buttons">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       styleClass="btn-action btn-edit"
+                                       action="#{usuarioBean.edit(usuario)}"
+                                       update="dlgUsuario"
+                                       oncomplete="PF('dlgUsuario').show()">
+                            <p:resetInput target="dlgUsuario" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="pi pi-key" 
+                                       title="Cambiar Contraseña"
+                                       styleClass="btn-action btn-password"
+                                       action="#{usuarioBean.abrirCambioContrasena(usuario)}"
+                                       update="dlgCambioContrasena"
+                                       oncomplete="PF('dlgCambioContrasena').show()">
+                            <p:resetInput target="dlgCambioContrasena" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="pi pi-refresh" 
+                                       title="Resetear Contraseña"
+                                       styleClass="btn-action btn-reset"
+                                       action="#{usuarioBean.resetearContrasena(usuario)}"
+                                       update="dtUsuarios, :global:msgs">
+                            <p:confirm header="Confirmar" 
+                                     message="¿Está seguro de resetear la contraseña de este usuario?" 
+                                     icon="pi pi-exclamation-triangle" />
+                        </p:commandButton>
+
+                        <p:commandButton icon="#{usuario.activo ? 'pi pi-times' : 'pi pi-check'}" 
+                                       title="#{usuario.activo ? 'Desactivar' : 'Activar'}"
+                                       styleClass="btn-action #{usuario.activo ? 'btn-deactivate' : 'btn-activate'}"
+                                       action="#{usuarioBean.cambiarEstadoUsuario(usuario)}"
+                                       update="dtUsuarios, :global:msgs">
+                            <p:confirm header="Confirmar" 
+                                     message="¿Está seguro de #{usuario.activo ? 'desactivar' : 'activar'} este usuario?" 
+                                     icon="pi pi-exclamation-triangle" />
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+        </h:form>
+
+        <!-- Diálogo para crear/editar usuario -->
+        <p:dialog id="dlgUsuario" 
+                  widgetVar="dlgUsuario" 
+                  header="#{usuarioBean.selected.id == null ? 'Nuevo Usuario' : 'Editar Usuario'}"
+                  modal="true" 
+                  resizable="false"
+                  width="650"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmUsuario">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Fila 1: Usuario y Email -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="username" class="form-label">Nombre de Usuario *</label>
+                                <p:inputText id="username" 
+                                           value="#{usuarioBean.selected.username}" 
+                                           required="true"
+                                           requiredMessage="El nombre de usuario es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="username" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email" class="form-label">Email *</label>
+                                <p:inputText id="email" 
+                                           value="#{usuarioBean.selected.email}" 
+                                           required="true"
+                                           requiredMessage="El email es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="email" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Nombre Completo -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="nombreCompleto" class="form-label">Nombre Completo *</label>
+                                <p:inputText id="nombreCompleto" 
+                                           value="#{usuarioBean.selected.nombreCompleto}" 
+                                           required="true"
+                                           requiredMessage="El nombre completo es requerido"
+                                           styleClass="form-input" />
+                                <p:message for="nombreCompleto" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Fila 3: Rol y Estado -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="rol" class="form-label">Rol *</label>
+                                <p:selectOneMenu id="rol" 
+                                               value="#{usuarioBean.selected.rol}" 
+                                               required="true"
+                                               requiredMessage="El rol es requerido"
+                                               styleClass="form-select">
+                                    <f:selectItem itemLabel="Seleccione un rol..." itemValue="#{null}" />
+                                    <f:selectItems value="#{usuarioBean.roles}" 
+                                                 var="rol" 
+                                                 itemLabel="#{rol.displayName}" 
+                                                 itemValue="#{rol}" />
+                                </p:selectOneMenu>
+                                <p:message for="rol" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group checkbox-group">
+                                <div class="checkbox-container">
+                                    <p:selectBooleanCheckbox id="activo" 
+                                                           value="#{usuarioBean.selected.activo}"
+                                                           styleClass="form-checkbox" />
+                                    <label for="activo" class="checkbox-label">Usuario Activo</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fila 4: Contraseña -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="password" class="form-label">
+                                    #{usuarioBean.selected.id == null ? 'Contraseña *' : 'Nueva Contraseña (opcional)'}
+                                </label>
+                                <p:password id="password" 
+                                          value="#{usuarioBean.selected.password}" 
+                                          feedback="true"
+                                          promptLabel="#{usuarioBean.selected.id == null ? 'Ingrese una contraseña' : 'Dejar vacío para mantener la actual'}"
+                                          weakLabel="Débil"
+                                          goodLabel="Buena"
+                                          strongLabel="Fuerte"
+                                          required="#{usuarioBean.selected.id == null}"
+                                          requiredMessage="La contraseña es requerida para usuarios nuevos"
+                                          styleClass="form-input" />
+                                <p:message for="password" styleClass="form-error" />
+                                <small class="form-help" rendered="#{usuarioBean.selected.id != null}">
+                                    Deje este campo vacío si no desea cambiar la contraseña actual
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{usuarioBean.cancelar()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgUsuario').hide()" />
+                    
+                    <p:commandButton value="Guardar" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{usuarioBean.save()}"
+                                   update="frmUsuario, :frmUsuarios:dtUsuarios, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgUsuario').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo para cambio de contraseña -->
+        <p:dialog id="dlgCambioContrasena" 
+                  widgetVar="dlgCambioContrasena" 
+                  header="Cambiar Contraseña"
+                  modal="true" 
+                  resizable="false"
+                  width="500"
+                  styleClass="modern-dialog">
+
+            <h:form id="frmCambioContrasena">
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Contraseña Actual -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="contrasenaActual" class="form-label">Contraseña Actual *</label>
+                                <p:password id="contrasenaActual" 
+                                          value="#{usuarioBean.contrasenaActual}" 
+                                          feedback="false"
+                                          required="true"
+                                          requiredMessage="La contraseña actual es requerida"
+                                          styleClass="form-input" />
+                                <p:message for="contrasenaActual" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Nueva Contraseña -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="nuevaContrasena" class="form-label">Nueva Contraseña *</label>
+                                <p:password id="nuevaContrasena" 
+                                          value="#{usuarioBean.nuevaContrasena}" 
+                                          feedback="true"
+                                          promptLabel="Ingrese nueva contraseña"
+                                          weakLabel="Débil"
+                                          goodLabel="Buena"
+                                          strongLabel="Fuerte"
+                                          required="true"
+                                          requiredMessage="La nueva contraseña es requerida"
+                                          styleClass="form-input" />
+                                <p:message for="nuevaContrasena" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Confirmar Contraseña -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="confirmarContrasena" class="form-label">Confirmar Contraseña *</label>
+                                <p:password id="confirmarContrasena" 
+                                          value="#{usuarioBean.confirmarContrasena}" 
+                                          feedback="false"
+                                          required="true"
+                                          requiredMessage="Debe confirmar la contraseña"
+                                          styleClass="form-input" />
+                                <p:message for="confirmarContrasena" styleClass="form-error" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   action="#{usuarioBean.cancelarCambioContrasena()}"
+                                   immediate="true"
+                                   oncomplete="PF('dlgCambioContrasena').hide()" />
+                    
+                    <p:commandButton value="Cambiar" 
+                                   icon="pi pi-check"
+                                   styleClass="btn-primary"
+                                   action="#{usuarioBean.cambiarContrasena()}"
+                                   update="frmCambioContrasena, :global:msgs"
+                                   oncomplete="if (!args.validationFailed) PF('dlgCambioContrasena').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo de confirmación -->
+        <p:confirmDialog global="true" 
+                        showEffect="fade" 
+                        hideEffect="fade" 
+                        responsive="true" 
+                        width="400">
+            <p:commandButton value="No" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-no ui-button-flat ui-button-plain" 
+                           icon="pi pi-times" />
+            <p:commandButton value="Sí" 
+                           type="button" 
+                           styleClass="ui-confirmdialog-yes" 
+                           icon="pi pi-check" />
+        </p:confirmDialog>
+
+    </ui:define>
+</ui:composition>
+</html>

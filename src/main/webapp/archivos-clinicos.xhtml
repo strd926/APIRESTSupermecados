@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="http://xmlns.jcp.org/jsf/html"
+    xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:p="http://primefaces.org/ui"
+    xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Gestión de Archivos Clínicos</ui:define>
+
+    <ui:define name="content">
+        <!-- Verificar acceso de administrador u odontólogo -->
+        <ui:fragment rendered="#{not (securityContext.isAdmin() or securityContext.isOdontologo())}">
+            <script>
+                window.location.href = '#{request.contextPath}/access-denied.xhtml';
+            </script>
+        </ui:fragment>
+        
+        <h2>📁 Gestión de Archivos Clínicos</h2>
+
+        <h:form id="frmArchivos">
+            <!-- Barra de búsqueda como tratamientos -->
+            <div class="toolbar-container">
+                <div class="search-container">
+                    <i class="pi pi-search search-icon"></i>
+                    <p:inputText id="busquedaRapida" 
+                               value="#{archivoClinicoBean.busquedaRapida}" 
+                               placeholder="Buscar archivos por nombre, paciente o etiquetas..."
+                               styleClass="search-input">
+                        <p:ajax event="keyup" update="tablaArchivos" delay="300" 
+                              listener="#{archivoClinicoBean.buscarEnTiempoReal}" />
+                    </p:inputText>
+                </div>
+                <p:commandButton value="Nuevo Archivo" 
+                               icon="pi pi-plus" 
+                               styleClass="btn-primary"
+                               action="#{archivoClinicoBean.prepararSubida}"
+                               update="dlgSubirArchivo"
+                               oncomplete="PF('dlgSubirArchivo').show()"
+                               rendered="#{!archivoClinicoBean.soloEliminadosFiltro}" />
+            </div>
+
+                <!-- Filtros avanzados -->
+                <p:panel header="Filtros Avanzados" toggleable="true" collapsed="true" styleClass="mb-3">
+                    <div class="p-grid p-align-center">
+                        <div class="p-col-12 p-md-3">
+                            <p:outputLabel for="filtroRapidoPaciente" value="Paciente:" />
+                            <p:selectOneMenu id="filtroRapidoPaciente" 
+                                           value="#{archivoClinicoBean.pacienteFiltroId}"
+                                           styleClass="form-select" filter="true" filterMatchMode="contains">
+                                <f:selectItem itemLabel="Todos los pacientes" itemValue="#{null}" />
+                                <f:selectItems value="#{archivoClinicoBean.pacientes}" var="paciente"
+                                    itemLabel="#{paciente.nombreCompleto}" itemValue="#{paciente.id}" />
+                                <p:ajax event="valueChange" update="tablaArchivos" 
+                                      listener="#{archivoClinicoBean.aplicarFiltros}" />
+                            </p:selectOneMenu>
+                        </div>
+                        
+                        <div class="p-col-12 p-md-3">
+                            <p:outputLabel for="filtroRapidoTipo" value="Tipo de Archivo:" />
+                            <p:selectOneMenu id="filtroRapidoTipo" 
+                                           value="#{archivoClinicoBean.tipoArchivoFiltro}"
+                                           styleClass="form-select">
+                                <f:selectItem itemLabel="Todos los tipos" itemValue="#{null}" />
+                                <f:selectItems value="#{archivoClinicoBean.tiposArchivo}" var="tipo"
+                                    itemLabel="#{tipo.displayName}" itemValue="#{tipo}" />
+                                <p:ajax event="valueChange" update="tablaArchivos" 
+                                      listener="#{archivoClinicoBean.aplicarFiltros}" />
+                            </p:selectOneMenu>
+                        </div>
+  
+                      <div class="p-col-12 p-md-2">
+                            <p:outputLabel for="fechaInicio" value="Desde:" />
+                            <p:datePicker id="fechaInicio" value="#{archivoClinicoBean.fechaInicioFiltro}"
+                                showTime="false" pattern="dd/MM/yyyy" styleClass="form-select">
+                                <p:ajax event="dateSelect" update="tablaArchivos" 
+                                      listener="#{archivoClinicoBean.aplicarFiltros}" />
+                            </p:datePicker>
+                        </div>
+
+                        <div class="p-col-12 p-md-2">
+                            <p:outputLabel for="fechaFin" value="Hasta:" />
+                            <p:datePicker id="fechaFin" value="#{archivoClinicoBean.fechaFinFiltro}" 
+                                showTime="false" pattern="dd/MM/yyyy" styleClass="form-select">
+                                <p:ajax event="dateSelect" update="tablaArchivos" 
+                                      listener="#{archivoClinicoBean.aplicarFiltros}" />
+                            </p:datePicker>
+                        </div>
+                        
+                        <div class="p-col-12 p-md-2">
+                            <div class="checkbox-container" style="margin-top: 20px;">
+                                <p:selectBooleanCheckbox id="soloEliminados"
+                                    value="#{archivoClinicoBean.soloEliminadosFiltro}" 
+                                    styleClass="form-checkbox">
+                                    <p:ajax update="tablaArchivos" 
+                                          listener="#{archivoClinicoBean.cambiarVistaEliminados}" />
+                                </p:selectBooleanCheckbox>
+                                <label for="soloEliminados" class="checkbox-label">Solo eliminados</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-grid">
+                        <div class="p-col-12 p-md-3">
+                            <p:commandButton value="Limpiar Filtros" 
+                                           icon="pi pi-filter-slash"
+                                           styleClass="ui-button-secondary"
+                                           action="#{archivoClinicoBean.limpiarFiltros}"
+                                           update="filtroRapidoPaciente, filtroRapidoTipo, fechaInicio, fechaFin, soloEliminados, tablaArchivos" />
+                        </div>
+                    </div>
+                </p:panel>
+
+                <!-- Tabla de archivos -->
+                <p:dataTable id="tablaArchivos" value="#{archivoClinicoBean.archivosFiltrados}" var="archivo"
+                    paginator="true" rows="10" paginatorPosition="bottom" emptyMessage="No se encontraron archivos"
+                    selectionMode="single" selection="#{archivoClinicoBean.archivoSeleccionado}" rowKey="#{archivo.id}"
+                    styleClass="mb-3">
+
+                    <p:ajax event="rowSelect"
+                        listener="#{archivoClinicoBean.seleccionarArchivo(archivoClinicoBean.archivoSeleccionado)}"
+                        update=":frmArchivos:panelDetalles" />
+
+                    <p:column headerText="Tipo" width="60">
+                        <i class="#{archivoClinicoBean.getIconoTipoArchivo(archivo)}"
+                            style="font-size: 1.5em; color: #3b82f6;"></i>
+                    </p:column>
+
+                    <p:column headerText="Nombre" sortBy="#{archivo.nombreOriginal}">
+                        <h:outputText value="#{archivo.nombreOriginal}" />
+                    </p:column>
+
+                    <p:column headerText="Paciente" sortBy="#{archivo.paciente.nombreCompleto}">
+                        <h:outputText value="#{archivo.paciente.nombreCompleto}" />
+                    </p:column>
+
+                    <p:column headerText="Tipo Archivo" sortBy="#{archivo.tipoArchivo}">
+                        <h:outputText value="#{archivo.tipoArchivo.displayName}" />
+                    </p:column>
+
+                    <p:column headerText="Tamaño" sortBy="#{archivo.tamanoBytes}">
+                        <h:outputText value="#{archivo.tamanoFormateado}" />
+                    </p:column>
+
+                    <p:column headerText="Fecha Carga" sortBy="#{archivo.fechaCarga}">
+                        <h:outputText value="#{archivo.fechaCarga}">
+                            <f:convertDateTime pattern="dd/MM/yyyy HH:mm" type="localDateTime" />
+                        </h:outputText>
+                    </p:column>
+
+                    <p:column headerText="Usuario Carga" sortBy="#{archivo.usuarioCarga.nombreCompleto}">
+                        <h:outputText value="#{archivo.usuarioCarga.nombreCompleto}" />
+                    </p:column>
+
+                    <p:column headerText="Estado" sortBy="#{archivo.activo}">
+                        <p:tag value="#{archivo.activo ? 'Activo' : 'Eliminado'}"
+                            severity="#{archivo.activo ? 'success' : 'danger'}" />
+                    </p:column>
+
+                    <p:column headerText="Acciones" width="180" style="text-align: center;">
+                        <!-- Botones principales -->
+                        <div class="action-buttons"
+                            style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+
+                            <!-- Ver/Visualizar (solo para imágenes y PDFs) -->
+                            <h:outputLink value="#{request.contextPath}/archivo/visualizar/#{archivo.id}" 
+                                        target="_blank"
+                                        styleClass="ui-button ui-button-rounded ui-button-info ui-button-sm"
+                                        title="Ver archivo"
+                                        rendered="#{archivoClinicoBean.puedeVisualizar(archivo)}">
+                                <i class="pi pi-eye"></i>
+                            </h:outputLink>
+
+                            <!-- Descargar -->
+                            <p:commandButton icon="pi pi-download" title="Descargar"
+                                action="#{archivoClinicoBean.descargarArchivo(archivo)}"
+                                styleClass="ui-button-rounded ui-button-success ui-button-sm" ajax="false" />
+
+                            <!-- Botón Editar (solo archivos activos) -->
+                            <p:commandButton icon="pi pi-pencil" title="Editar"
+                                styleClass="ui-button-rounded ui-button-warning ui-button-sm"
+                                rendered="#{archivoClinicoBean.puedeEditar(archivo)}"
+                                action="#{archivoClinicoBean.seleccionarArchivo(archivo)}" update=":dlgEditarArchivo"
+                                oncomplete="PF('dlgEditarArchivo').show()" />
+
+                            <!-- Botón Eliminar (solo archivos activos) -->
+                            <p:commandButton icon="pi pi-trash" title="Eliminar"
+                                styleClass="ui-button-rounded ui-button-danger ui-button-sm"
+                                rendered="#{archivoClinicoBean.puedeEliminar(archivo)}"
+                                onclick="PF('dlgEliminarArchivo').show()">
+                                <f:setPropertyActionListener target="#{archivoClinicoBean.archivoSeleccionado}"
+                                    value="#{archivo}" />
+                            </p:commandButton>
+
+                            <!-- Botón Restaurar (solo archivos eliminados) -->
+                            <p:commandButton icon="pi pi-refresh" title="Restaurar"
+                                styleClass="ui-button-rounded ui-button-success ui-button-sm"
+                                rendered="#{archivoClinicoBean.puedeRestaurar(archivo)}"
+                                onclick="PF('confirmRestaurar').show()">
+                                <f:setPropertyActionListener target="#{archivoClinicoBean.archivoSeleccionado}"
+                                    value="#{archivo}" />
+                            </p:commandButton>
+                        </div>
+                    </p:column>
+                </p:dataTable>
+    
+            <!-- Panel de detalles -->
+                <p:panel id="panelDetalles" header="Detalles del Archivo"
+                    rendered="#{archivoClinicoBean.archivoSeleccionado != null}" styleClass="mt-3">
+
+                    <div class="p-grid">
+                        <div class="p-col-12 p-md-6">
+                            <h4>Información del Archivo</h4>
+                            <p><strong>Nombre Original:</strong>
+                                #{archivoClinicoBean.archivoSeleccionado.nombreOriginal}</p>
+                            <p><strong>Tipo de Archivo:</strong>
+                                #{archivoClinicoBean.archivoSeleccionado.tipoArchivo.displayName}</p>
+                            <p><strong>Tipo MIME:</strong> #{archivoClinicoBean.archivoSeleccionado.tipoMime}</p>
+                            <p><strong>Tamaño:</strong> #{archivoClinicoBean.archivoSeleccionado.tamanoFormateado}</p>
+                            <p><strong>Extensión:</strong> #{archivoClinicoBean.archivoSeleccionado.extension}</p>
+                            <p><strong>Estado:</strong>
+                                <p:tag value="#{archivoClinicoBean.archivoSeleccionado.activo ? 'Activo' : 'Eliminado'}"
+                                    severity="#{archivoClinicoBean.archivoSeleccionado.activo ? 'success' : 'danger'}" />
+                            </p>
+                        </div>
+
+                        <div class="p-col-12 p-md-6">
+                            <h4>Información del Paciente y Usuario</h4>
+                            <p><strong>Paciente:</strong>
+                                #{archivoClinicoBean.archivoSeleccionado.paciente.nombreCompleto}</p>
+                            <p><strong>DPI Paciente:</strong> #{archivoClinicoBean.archivoSeleccionado.paciente.dpi}</p>
+                            <p><strong>Subido por:</strong>
+                                #{archivoClinicoBean.archivoSeleccionado.usuarioCarga.nombreCompleto}</p>
+                            <p><strong>Fecha de Carga:</strong>
+                                <h:outputText value="#{archivoClinicoBean.archivoSeleccionado.fechaCarga}">
+                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm:ss" type="localDateTime" />
+                                </h:outputText>
+                            </p>
+
+                            <h:panelGroup rendered="#{!archivoClinicoBean.archivoSeleccionado.activo}">
+                                <h4>Información de Eliminación</h4>
+                                <p><strong>Eliminado por:</strong>
+                                    #{archivoClinicoBean.archivoSeleccionado.usuarioEliminacion.nombreCompleto}</p>
+                                <p><strong>Fecha Eliminación:</strong>
+                                    <h:outputText value="#{archivoClinicoBean.archivoSeleccionado.fechaEliminacion}">
+                                        <f:convertDateTime pattern="dd/MM/yyyy HH:mm:ss" type="localDateTime" />
+                                    </h:outputText>
+                                </p>
+                                <p><strong>Motivo:</strong> #{archivoClinicoBean.archivoSeleccionado.motivoEliminacion}
+                                </p>
+                            </h:panelGroup>
+                        </div>
+                    </div>
+
+                    <div class="p-grid">
+                        <div class="p-col-12">
+                            <h4>Descripción y Etiquetas</h4>
+                            <p><strong>Descripción:</strong>
+                                <h:outputText value="#{archivoClinicoBean.archivoSeleccionado.descripcion}"
+                                    rendered="#{archivoClinicoBean.archivoSeleccionado.descripcion != null and archivoClinicoBean.archivoSeleccionado.descripcion != ''}" />
+                                <em
+                                    rendered="#{archivoClinicoBean.archivoSeleccionado.descripcion == null or archivoClinicoBean.archivoSeleccionado.descripcion == ''}">Sin
+                                    descripción</em>
+                            </p>
+                            <p><strong>Etiquetas:</strong>
+                                <h:outputText value="#{archivoClinicoBean.archivoSeleccionado.etiquetas}"
+                                    rendered="#{archivoClinicoBean.archivoSeleccionado.etiquetas != null and archivoClinicoBean.archivoSeleccionado.etiquetas != ''}" />
+                                <em
+                                    rendered="#{archivoClinicoBean.archivoSeleccionado.etiquetas == null or archivoClinicoBean.archivoSeleccionado.etiquetas == ''}">Sin
+                                    etiquetas</em>
+                            </p>
+                        </div>
+                    </div>
+                </p:panel>
+            </h:form>
+
+        <!-- Diálogo para subir archivo -->
+        <p:dialog id="dlgSubirArchivo" widgetVar="dlgSubirArchivo" header="Subir Archivo Clínico" modal="true"
+            resizable="false" width="600" styleClass="modern-dialog">
+
+            <h:form id="frmSubirArchivo" enctype="multipart/form-data">
+                <!-- Mensajes al inicio del formulario -->
+                <p:messages id="messages" showDetail="true" closable="true" />
+                
+                <div class="dialog-content">
+                    <div class="form-grid">
+                        <!-- Fila 1: Paciente y Tipo de Archivo -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pacienteSelect" class="form-label">Paciente *</label>
+                                <p:selectOneMenu id="pacienteSelect" value="#{archivoClinicoBean.pacienteSeleccionadoId}"
+                                    required="true" requiredMessage="Debe seleccionar un paciente" filter="true"
+                                    filterMatchMode="contains" styleClass="form-select">
+                                    <f:selectItem itemLabel="Seleccione un paciente..." itemValue="#{null}" />
+                                    <f:selectItems value="#{archivoClinicoBean.pacientes}" var="paciente"
+                                        itemLabel="#{paciente.nombreCompleto} - #{paciente.dpi}"
+                                        itemValue="#{paciente.id}" />
+                                </p:selectOneMenu>
+                                <p:message for="pacienteSelect" styleClass="form-error" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="tipoArchivoSelect" class="form-label">Tipo de Archivo *</label>
+                                <p:selectOneMenu id="tipoArchivoSelect"
+                                    value="#{archivoClinicoBean.tipoArchivoSeleccionado}" required="true"
+                                    requiredMessage="Debe seleccionar el tipo de archivo" styleClass="form-select">
+                                    <f:selectItem itemLabel="Seleccione el tipo..." itemValue="#{null}" />
+                                    <f:selectItems value="#{archivoClinicoBean.tiposArchivo}" var="tipo"
+                                        itemLabel="#{tipo.displayName}" itemValue="#{tipo}" />
+                                </p:selectOneMenu>
+                                <p:message for="tipoArchivoSelect" styleClass="form-error" />
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Descripción y Etiquetas -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="descripcionArchivo" class="form-label">Descripción</label>
+                                <p:inputText id="descripcionArchivo" value="#{archivoClinicoBean.descripcionArchivo}"
+                                    styleClass="form-input" placeholder="Descripción del archivo..." />
+                                <small class="form-help">Opcional: Describa brevemente el contenido</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="etiquetasArchivo" class="form-label">Etiquetas</label>
+                                <p:inputText id="etiquetasArchivo" value="#{archivoClinicoBean.etiquetasArchivo}"
+                                    styleClass="form-input" placeholder="Ej: radiografia, molar, urgente" />
+                                <small class="form-help">Opcional: Separe con comas</small>
+                            </div>
+                        </div>
+
+                        <!-- Fila 3: Archivo -->
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="archivoSubido" class="form-label">Seleccionar Archivo *</label>
+                                <p:fileUpload id="archivoSubido" 
+                                            value="#{archivoClinicoBean.uploadedFile}"
+                                            mode="simple"
+                                            skinSimple="true"
+                                            auto="false"
+                                            allowTypes="/(\.|\/)(gif|jpe?g|png|bmp|tiff?|pdf|docx?|txt|rtf)$/i"
+                                            sizeLimit="10485760"
+                                            invalidSizeMessage="El archivo es demasiado grande (máximo 10MB)"
+                                            invalidFileMessage="Tipo de archivo no permitido"
+                                            label="Seleccionar Archivo"
+                                            chooseIcon="pi pi-file" />
+                                <small class="form-help">Tipos permitidos: JPG, PNG, GIF, BMP, TIFF, PDF, DOC, DOCX, TXT, RTF (máximo 10MB)</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   styleClass="btn-secondary"
+                                   immediate="true"
+                                   action="#{archivoClinicoBean.limpiarFormularioSubida}"
+                                   oncomplete="PF('dlgSubirArchivo').hide()" />
+                    
+                    <p:commandButton value="Subir Archivo" 
+                                   icon="pi pi-upload"
+                                   styleClass="btn-primary"
+                                   action="#{archivoClinicoBean.validarYSubir}"
+                                   update="frmSubirArchivo :frmArchivos:tablaArchivos :frmArchivos:panelDetalles"
+                                   oncomplete="if (args.validationFailed == false) PF('dlgSubirArchivo').hide()" />
+                </div>
+            </h:form>
+        </p:dialog>     
+   <!-- Diálogo para editar metadatos -->
+        <p:dialog id="dlgEditarArchivo" widgetVar="dlgEditarArchivo" header="Editar Metadatos del Archivo" modal="true"
+            width="500" styleClass="modern-dialog">
+            <h:form id="formEditarArchivo">
+                <h:panelGroup rendered="#{archivoClinicoBean.archivoSeleccionado != null}">
+                    <div class="dialog-content">
+                        <div class="archivo-info">
+                            <strong>Archivo:</strong> #{archivoClinicoBean.archivoSeleccionado.nombreOriginal}
+                        </div>
+                        
+                        <div class="form-grid">
+                            <!-- Fila 1: Tipo de Archivo y Descripción -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="nuevoTipoArchivo" class="form-label">Tipo de Archivo *</label>
+                                    <p:selectOneMenu id="nuevoTipoArchivo" value="#{archivoClinicoBean.nuevoTipoArchivo}"
+                                        styleClass="form-select" required="true">
+                                        <f:selectItems value="#{archivoClinicoBean.tiposArchivo}" var="tipo"
+                                            itemLabel="#{tipo.displayName}" itemValue="#{tipo}" />
+                                    </p:selectOneMenu>
+                                    <p:message for="nuevoTipoArchivo" styleClass="form-error" />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="nuevaDescripcion" class="form-label">Descripción</label>
+                                    <p:inputText id="nuevaDescripcion" value="#{archivoClinicoBean.nuevaDescripcion}"
+                                        styleClass="form-input" placeholder="Descripción del archivo..." />
+                                </div>
+                            </div>
+
+                            <!-- Fila 2: Etiquetas -->
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="nuevasEtiquetas" class="form-label">Etiquetas</label>
+                                    <p:inputText id="nuevasEtiquetas" value="#{archivoClinicoBean.nuevasEtiquetas}"
+                                        styleClass="form-input" placeholder="Etiquetas separadas por comas..." />
+                                    <small class="form-help">Opcional: Separe las etiquetas con comas</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones del diálogo -->
+                    <div class="dialog-footer">
+                        <p:commandButton value="Cancelar" icon="pi pi-times"
+                            action="#{archivoClinicoBean.limpiarFormularioEdicion}"
+                            oncomplete="PF('dlgEditarArchivo').hide()" styleClass="btn-secondary"
+                            immediate="true" />
+                        <p:commandButton value="Guardar Cambios" icon="pi pi-check"
+                            action="#{archivoClinicoBean.actualizarMetadatos}"
+                            update="@form,:frmArchivos:tablaArchivos,:frmArchivos:panelDetalles"
+                            oncomplete="if (args.validationFailed == false) PF('dlgEditarArchivo').hide()"
+                            styleClass="btn-primary" />
+                    </div>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{archivoClinicoBean.archivoSeleccionado == null}">
+                    <p>No hay archivo seleccionado para editar.</p>
+                </h:panelGroup>
+            </h:form>
+        </p:dialog>
+
+        <!-- Diálogo para eliminar archivo -->
+        <p:dialog id="dlgEliminarArchivo" widgetVar="dlgEliminarArchivo" header="Eliminar Archivo" modal="true"
+            width="450" styleClass="modern-dialog">
+            <h:form id="formEliminarArchivo">
+                <div class="dialog-content">
+                    <div class="confirmation-message">
+                        <i class="pi pi-exclamation-triangle" style="font-size: 2em; color: #f59e0b; margin-bottom: 10px;"></i>
+                        <p>¿Está seguro que desea eliminar el archivo?</p>
+                        <p><strong>#{archivoClinicoBean.archivoSeleccionado.nombreOriginal}</strong></p>
+                        <p class="note"><em>Nota: El archivo se marcará como eliminado pero no se borrará físicamente.</em></p>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="motivoEliminar" class="form-label">Motivo de eliminación *</label>
+                            <p:inputTextarea id="motivoEliminar" value="#{archivoClinicoBean.motivoEliminacion}" rows="2"
+                                styleClass="form-input" required="true"
+                                placeholder="Especifique el motivo de la eliminación..." />
+                            <p:message for="motivoEliminar" styleClass="form-error" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones del diálogo -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" icon="pi pi-times" onclick="PF('dlgEliminarArchivo').hide()"
+                        styleClass="btn-secondary" immediate="true" />
+                    <p:commandButton value="Eliminar" icon="pi pi-trash" action="#{archivoClinicoBean.eliminarArchivo}"
+                        update="@form,:frmArchivos:tablaArchivos,:frmArchivos:panelDetalles"
+                        oncomplete="if (args.validationFailed == false) PF('dlgEliminarArchivo').hide()"
+                        styleClass="btn-danger" />
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Confirmación para restaurar -->
+        <p:confirmDialog widgetVar="confirmRestaurar" message="¿Está seguro que desea restaurar este archivo?"
+            header="Confirmar Restauración" severity="info">
+            <h:form id="formConfirmRestaurar">
+                <p:commandButton value="Sí" action="#{archivoClinicoBean.restaurarArchivo}"
+                    update=":frmArchivos:tablaArchivos,:frmArchivos:panelDetalles" oncomplete="PF('confirmRestaurar').hide()"
+                    styleClass="ui-button-success" />
+                <p:commandButton value="No" onclick="PF('confirmRestaurar').hide()" styleClass="ui-button-secondary" 
+                    immediate="true" />
+            </h:form>
+        </p:confirmDialog>
+        
+        <!-- Estilos para modales -->
+        <style>
+            .modern-dialog .ui-dialog-content {
+                padding: 20px !important;
+            }
+            
+            .dialog-content {
+                margin-bottom: 20px;
+            }
+            
+            .form-grid {
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .form-row {
+                display: flex;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            .form-group {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                flex: 1;
+            }
+            
+            .form-group.full-width {
+                flex: 1 1 100%;
+            }
+            
+            /* Estilos para información del archivo */
+            .archivo-info {
+                background: #f8f9fa;
+                padding: 10px;
+                border-radius: 4px;
+                margin-bottom: 15px;
+                border-left: 4px solid #007bff;
+            }
+            
+            /* Estilos para mensaje de confirmación */
+            .confirmation-message {
+                text-align: center;
+                margin-bottom: 20px;
+            }
+            
+            .confirmation-message p {
+                margin: 5px 0;
+            }
+            
+            .confirmation-message .note {
+                font-size: 0.9em;
+                color: #666;
+                font-style: italic;
+            }
+            
+            /* Estilos para botones */
+            .btn-primary {
+                background-color: #007bff !important;
+                border-color: #007bff !important;
+            }
+            
+            .btn-secondary {
+                background-color: #6c757d !important;
+                border-color: #6c757d !important;
+            }
+            
+            .btn-danger {
+                background-color: #dc3545 !important;
+                border-color: #dc3545 !important;
+            }
+            
+            /* Estilos para el enlace de visualización que parece botón */
+            .ui-button.ui-button-rounded.ui-button-info.ui-button-sm {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 2rem !important;
+                height: 2rem !important;
+                border-radius: 50% !important;
+                text-decoration: none !important;
+                color: white !important;
+                background-color: #17a2b8 !important;
+                border: 1px solid #17a2b8 !important;
+                font-size: 0.875rem !important;
+                line-height: 1 !important;
+                padding: 0 !important;
+                margin: 0 2px !important;
+            }
+            
+            .ui-button.ui-button-rounded.ui-button-info.ui-button-sm:hover {
+                background-color: #138496 !important;
+                border-color: #117a8b !important;
+                text-decoration: none !important;
+            }
+            
+            .ui-button.ui-button-rounded.ui-button-info.ui-button-sm i {
+                margin: 0 !important;
+                font-size: 0.875rem !important;
+            }
+            
+            .form-label {
+                font-weight: 600;
+                color: #333;
+                margin-bottom: 5px;
+            }
+            
+            .form-help {
+                font-size: 0.85em;
+                color: #666;
+                margin-top: 3px;
+            }
+            
+            .dialog-footer {
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+                margin-top: 20px;
+                padding-top: 15px;
+                border-top: 1px solid #eee;
+            }
+            
+            /* Responsividad para pantallas pequeñas */
+            @media (max-width: 768px) {
+                .modern-dialog .ui-dialog {
+                    width: 95% !important;
+                    margin: 10px !important;
+                }
+                
+                .modern-dialog .ui-dialog-content {
+                    padding: 15px !important;
+                }
+                
+                .form-row {
+                    flex-direction: column;
+                    gap: 10px;
+                }
+                
+                .dialog-footer {
+                    flex-direction: column;
+                    gap: 8px;
+                }
+                
+                .dialog-footer .ui-button {
+                    width: 100%;
+                    justify-content: center;
+                }
+                
+                .form-grid {
+                    gap: 12px;
+                }
+            }
+            
+            @media (max-width: 480px) {
+                .modern-dialog .ui-dialog {
+                    width: 98% !important;
+                    margin: 5px !important;
+                }
+                
+                .modern-dialog .ui-dialog-content {
+                    padding: 12px !important;
+                }
+                
+                .form-grid {
+                    gap: 10px;
+                }
+            }
+        </style>
+    </ui:define>
+</ui:composition>
+
+</html>

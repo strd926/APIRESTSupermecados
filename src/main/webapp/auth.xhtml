@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <title>Acceso - Sistema Clínica Odontológica</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+        
+        .login-header {
+            background: #1e293b;
+            color: white;
+            padding: 32px 32px 24px;
+            text-align: center;
+        }
+        
+        .login-logo {
+            width: 64px;
+            height: 64px;
+            background: #3b82f6;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 28px;
+        }
+        
+        .login-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: white;
+        }
+        
+        .login-subtitle {
+            font-size: 14px;
+            color: #94a3b8;
+            font-weight: 400;
+        }
+        
+        .login-form {
+            padding: 32px;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        
+        .form-input {
+            width: 100% !important;
+            padding: 12px 16px !important;
+            border: 2px solid #e5e7eb !important;
+            border-radius: 8px !important;
+            font-size: 16px !important;
+            transition: all 0.2s ease !important;
+            background: #ffffff !important;
+            box-sizing: border-box !important;
+            height: 48px !important;
+        }
+        
+        .form-input:focus {
+            outline: none !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+        }
+        
+        /* Estilos específicos para el componente password de PrimeFaces */
+        .ui-password {
+            width: 100% !important;
+        }
+        
+        .ui-password .ui-inputtext {
+            width: 100% !important;
+            padding: 12px 16px !important;
+            border: 2px solid #e5e7eb !important;
+            border-radius: 8px !important;
+            font-size: 16px !important;
+            transition: all 0.2s ease !important;
+            background: #ffffff !important;
+            box-sizing: border-box !important;
+            height: 48px !important;
+        }
+        
+        .ui-password .ui-inputtext:focus {
+            outline: none !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+        }
+        
+        /* Asegurar que el contenedor del password tenga el ancho correcto */
+        .ui-password-panel {
+            width: 100% !important;
+        }
+        
+        /* Estilos para el botón de mostrar/ocultar contraseña */
+        .ui-password .ui-password-toggle {
+            position: absolute !important;
+            right: 12px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            border: none !important;
+            background: transparent !important;
+            color: #6b7280 !important;
+            cursor: pointer !important;
+            padding: 4px !important;
+        }
+        
+        .ui-password .ui-password-toggle:hover {
+            color: #3b82f6 !important;
+        }
+        
+        /* Ajustar el padding del input cuando hay botón toggle */
+        .ui-password.ui-password-toggle-mask .ui-inputtext {
+            padding-right: 45px !important;
+        }
+        
+        .login-button {
+            width: 100% !important;
+            padding: 14px 24px !important;
+            background: #3b82f6 !important;
+            color: white !important;
+            border: none !important;
+            border-radius: 8px !important;
+            font-size: 16px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            transition: all 0.2s ease !important;
+            margin-bottom: 24px !important;
+        }
+        
+        .login-button:hover {
+            background: #2563eb !important;
+            transform: translateY(-1px) !important;
+        }
+        
+
+        
+        .footer {
+            text-align: center;
+            padding: 20px 32px;
+            border-top: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+        
+        .footer-text {
+            font-size: 12px;
+            color: #6b7280;
+        }
+        
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #059669;
+            margin-top: 8px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 16px;
+            }
+            
+            .login-form {
+                padding: 24px;
+            }
+            
+            .login-header {
+                padding: 24px 24px 20px;
+            }
+        }
+    </style>
+</h:head>
+
+<h:body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">🦷</div>
+                <h1 class="login-title">Sistema Clínica</h1>
+                <p class="login-subtitle">Gestión Odontológica Profesional</p>
+            </div>
+
+            <div class="login-form">
+                <h:form id="authForm">
+                    <p:messages id="messages" showDetail="true" closable="true"/>
+
+                    <div class="form-group">
+                        <label for="username" class="form-label">Usuario</label>
+                        <p:inputText id="username" 
+                                    value="#{loginBean.username}" 
+                                    required="true" 
+                                    requiredMessage="El usuario es requerido"
+                                    placeholder="Ingrese su usuario"
+                                    styleClass="form-input">
+                            <f:validateLength minimum="3" maximum="50"/>
+                        </p:inputText>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">Contraseña</label>
+                        <p:password id="password" 
+                                   value="#{loginBean.password}" 
+                                   required="true" 
+                                   requiredMessage="La contraseña es requerida"
+                                   placeholder="Ingrese su contraseña"
+                                   feedback="false"
+                                   toggleMask="true"
+                                   styleClass="form-input">
+                            <f:validateLength minimum="6"/>
+                        </p:password>
+                    </div>
+
+                    <p:commandButton id="authButton"
+                                    value="Iniciar Sesión" 
+                                    action="#{loginBean.login}"
+                                    icon="pi pi-sign-in"
+                                    update="messages"
+                                    process="@form"
+                                    styleClass="login-button"
+                                    ajax="false"
+/>
+                </h:form>
+            </div>
+
+            <div class="footer">
+                <div class="footer-text">
+                    Sistema de Gestión Clínica Odontológica v1.0
+                </div>
+                <div class="security-badge">
+                    <i class="pi pi-shield"></i>
+                    Conexión Segura
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript para manejo del formulario -->
+    <script>
+    //<![CDATA[
+        document.addEventListener('DOMContentLoaded', function() {
+            // Verificar si viene de logout
+            const urlParams = new URLSearchParams(window.location.search);
+            const isLogout = urlParams.get('logout') === 'true';
+            const needsRefresh = urlParams.get('refresh') === 'true';
+            
+            if (isLogout) {
+                if (needsRefresh) {
+                    // Limpiar la URL y recargar completamente
+                    const cleanUrl = window.location.pathname + '?logout=true';
+                    window.location.replace(cleanUrl);
+                    return;
+                }
+                
+                // Limpiar la URL para evitar mostrar el parámetro
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+            }
+            
+            // Enfocar el campo de usuario
+            const usernameField = document.querySelector('input[id$="username"]');
+            if (usernameField) {
+                setTimeout(() => usernameField.focus(), 100);
+            }
+        });
+    //]]>
+    </script>
+</h:body>
+</html>

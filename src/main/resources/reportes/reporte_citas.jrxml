@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports 
+              http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="reporte_citas" pageWidth="595" pageHeight="842" columnWidth="555" 
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+
+    <property name="ireport.zoom" value="1.0"/>
+    <property name="ireport.x" value="0"/>
+    <property name="ireport.y" value="0"/>
+
+    <!-- Parámetros del reporte -->
+    <parameter name="nombreClinica" class="java.lang.String"/>
+    <parameter name="direccionClinica" class="java.lang.String"/>
+    <parameter name="telefonoClinica" class="java.lang.String"/>
+    <parameter name="fechaGeneracion" class="java.util.Date"/>
+    <parameter name="fechaInicio" class="java.util.Date"/>
+    <parameter name="fechaFin" class="java.util.Date"/>
+    <parameter name="nombreOdontologo" class="java.lang.String"/>
+
+    <!-- Campos de datos -->
+    <field name="id" class="java.lang.Long"/>
+    <field name="fechaHora" class="java.time.LocalDateTime"/>
+    <field name="pacienteNombre" class="java.lang.String"/>
+    <field name="odontologoNombre" class="java.lang.String"/>
+    <field name="tratamientoNombre" class="java.lang.String"/>
+    <field name="estado" class="java.lang.String"/>
+    <field name="motivoConsulta" class="java.lang.String"/>
+
+    <!-- Variables para cálculos -->
+    <variable name="totalCitas" class="java.lang.Integer" calculation="Count">
+        <variableExpression><![CDATA[$F{id}]]></variableExpression>
+    </variable>
+
+    <!-- Encabezado del reporte -->
+    <title>
+        <band height="100" splitType="Stretch">
+            <staticText>
+                <reportElement x="0" y="0" width="555" height="30"/>
+                <textElement textAlignment="Center">
+                    <font size="18" isBold="true"/>
+                </textElement>
+                <text><![CDATA[REPORTE DE CITAS]]></text>
+            </staticText>
+            
+            <textField>
+                <reportElement x="0" y="35" width="555" height="20"/>
+                <textElement textAlignment="Center">
+                    <font size="12" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{nombreClinica}]]></textFieldExpression>
+            </textField>
+            
+            <textField>
+                <reportElement x="0" y="55" width="555" height="15"/>
+                <textElement textAlignment="Center">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{direccionClinica} + " - Tel: " + $P{telefonoClinica}]]></textFieldExpression>
+            </textField>
+            
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="400" y="80" width="155" height="15"/>
+                <textElement textAlignment="Right">
+                    <font size="9"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Generado: " + $P{fechaGeneracion}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <!-- Encabezado de página -->
+    <pageHeader>
+        <band height="50" splitType="Stretch">
+            <textField>
+                <reportElement x="0" y="10" width="555" height="20"/>
+                <textElement textAlignment="Center">
+                    <font size="12" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Período: " + 
+                    new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{fechaInicio}) + 
+                    " al " + 
+                    new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{fechaFin})]]></textFieldExpression>
+            </textField>
+            
+            <textField>
+                <reportElement x="0" y="30" width="555" height="15"/>
+                <textElement textAlignment="Center">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{nombreOdontologo} != null ? "Odontólogo: " + $P{nombreOdontologo} : "Todos los odontólogos"]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+
+    <!-- Encabezado de columnas -->
+    <columnHeader>
+        <band height="30" splitType="Stretch">
+            <rectangle>
+                <reportElement x="0" y="0" width="555" height="30" backcolor="#E6E6E6"/>
+                <graphicElement>
+                    <pen lineWidth="0.5"/>
+                </graphicElement>
+            </rectangle>
+            
+            <staticText>
+                <reportElement x="5" y="5" width="30" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <text><![CDATA[ID]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="40" y="5" width="80" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Fecha/Hora]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="125" y="5" width="120" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Paciente]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="250" y="5" width="100" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Odontólogo]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="355" y="5" width="100" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Tratamiento]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="460" y="5" width="60" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Estado]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- Detalle -->
+    <detail>
+        <band height="25" splitType="Stretch">
+            <rectangle>
+                <reportElement x="0" y="0" width="555" height="25" stretchType="RelativeToBandHeight"/>
+                <graphicElement>
+                    <pen lineWidth="0.25" lineColor="#CCCCCC"/>
+                </graphicElement>
+            </rectangle>
+            
+            <textField>
+                <reportElement x="5" y="3" width="30" height="19"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{id}]]></textFieldExpression>
+            </textField>
+            
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="40" y="3" width="80" height="19"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[java.sql.Timestamp.valueOf($F{fechaHora})]]></textFieldExpression>
+            </textField>
+            
+            <textField isStretchWithOverflow="true">
+                <reportElement x="125" y="3" width="120" height="19"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{pacienteNombre}]]></textFieldExpression>
+            </textField>
+            
+            <textField isStretchWithOverflow="true">
+                <reportElement x="250" y="3" width="100" height="19"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{odontologoNombre}]]></textFieldExpression>
+            </textField>
+            
+            <textField isStretchWithOverflow="true">
+                <reportElement x="355" y="3" width="100" height="19"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{tratamientoNombre}]]></textFieldExpression>
+            </textField>
+            
+            <textField>
+                <reportElement x="460" y="3" width="60" height="19"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{estado}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <!-- Pie de página -->
+    <pageFooter>
+        <band height="30" splitType="Stretch">
+            <textField>
+                <reportElement x="0" y="10" width="200" height="15"/>
+                <textElement>
+                    <font size="9"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Total de citas: " + $V{totalCitas}]]></textFieldExpression>
+            </textField>
+            
+            <textField>
+                <reportElement x="400" y="10" width="100" height="15"/>
+                <textElement textAlignment="Right">
+                    <font size="9"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+            
+            <textField evaluationTime="Report">
+                <reportElement x="500" y="10" width="55" height="15"/>
+                <textElement>
+                    <font size="9"/>
+                </textElement>
+                <textFieldExpression><![CDATA[" de " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+</jasperReport>

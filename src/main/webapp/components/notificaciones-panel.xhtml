@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:c="http://xmlns.jcp.org/jsp/jstl/core">
+<ui:composition>
+    <!-- Panel de Notificaciones -->
+    <div class="notifications-container">
+        <!-- Botón de notificaciones -->
+        <p:commandButton id="btnNotificaciones"
+                        icon="pi pi-bell"
+                        styleClass="notification-bell #{notificacionBean.tieneNotificacionesNoLeidas() ? 'has-notifications' : ''}"
+                        action="#{notificacionBean.togglePanelNotificaciones}"
+                        update="panelNotificaciones"
+                        title="Notificaciones">
+            <span class="notification-badge #{notificacionBean.tieneNotificacionesNoLeidas() ? 'visible' : 'hidden'}">
+                #{notificacionBean.obtenerTextoContador()}
+            </span>
+        </p:commandButton>
+        
+        <!-- Panel desplegable de notificaciones -->
+        <p:panel id="panelNotificaciones" 
+                styleClass="notifications-panel #{notificacionBean.mostrandoPanelNotificaciones ? 'visible' : 'hidden'}"
+                rendered="#{notificacionBean.mostrandoPanelNotificaciones}">
+            <f:facet name="header">
+                <div class="notifications-header">
+                    <span class="notifications-title">
+                        <i class="pi pi-bell"></i>
+                        Notificaciones
+                        <span class="notifications-count">(#{notificacionBean.contadorNoLeidas})</span>
+                    </span>
+                    <div class="notifications-actions">
+                        <p:commandButton icon="pi pi-check-circle"
+                                        title="Marcar todas como leídas"
+                                        styleClass="btn-link"
+                                        action="#{notificacionBean.marcarTodasComoLeidas}"
+                                        update="panelNotificaciones, btnNotificaciones"
+                                        rendered="#{notificacionBean.tieneNotificacionesNoLeidas()}" />
+                    </div>
+                </div>
+            </f:facet>
+            
+            <div class="notifications-content">
+                <!-- Lista de notificaciones no leídas -->
+                <h:panelGroup rendered="#{notificacionBean.notificacionesNoLeidas.size() > 0}">
+                    <div class="notifications-section">
+                        <h4 class="section-title">No leídas</h4>
+                        <ui:repeat value="#{notificacionBean.notificacionesNoLeidas}" var="notificacion" varStatus="status">
+                            <div class="notification-item unread">
+                                <div class="notification-icon">
+                                    <i class="pi pi-bell"></i>
+                                </div>
+                                <div class="notification-content">
+                                    <div class="notification-title">#{notificacion.titulo}</div>
+                                    <div class="notification-message">#{notificacion.mensaje}</div>
+                                    <div class="notification-time">#{notificacionBean.formatearTiempoTranscurrido(notificacion)}</div>
+                                </div>
+                                <div class="notification-actions">
+                                    <p:commandButton icon="pi pi-check"
+                                                    title="Marcar como leída"
+                                                    styleClass="btn-link btn-sm"
+                                                    action="#{notificacionBean.marcarComoLeida(notificacion.id)}"
+                                                    update="panelNotificaciones, btnNotificaciones" />
+                                    <p:commandButton icon="pi pi-external-link"
+                                                    title="Ver detalles"
+                                                    styleClass="btn-link btn-sm"
+                                                    action="#{notificacionBean.navegarAAccion(notificacion)}"
+                                                    rendered="#{notificacion.accionUrl != null and notificacion.accionUrl != ''}" />
+                                    <p:commandButton icon="pi pi-times"
+                                                    title="Eliminar"
+                                                    styleClass="btn-link btn-sm btn-danger"
+                                                    action="#{notificacionBean.eliminarNotificacion(notificacion.id)}"
+                                                    update="panelNotificaciones, btnNotificaciones">
+                                        <p:confirm header="Confirmar eliminación" 
+                                                  message="¿Está seguro de eliminar esta notificación?" 
+                                                  icon="pi pi-exclamation-triangle" />
+                                    </p:commandButton>
+                                </div>
+                            </div>
+                        </ui:repeat>
+                    </div>
+                </h:panelGroup>
+                
+                <!-- Mensaje cuando no hay notificaciones no leídas -->
+                <h:panelGroup rendered="#{notificacionBean.notificacionesNoLeidas.size() == 0}">
+                    <div class="no-notifications">
+                        <i class="pi pi-check-circle"></i>
+                        <p>No tienes notificaciones pendientes</p>
+                    </div>
+                </h:panelGroup>
+                
+                <!-- Enlace para ver todas las notificaciones -->
+                <div class="notifications-footer">
+                    <h:link value="Ver todas las notificaciones" outcome="/notificaciones.xhtml" styleClass="view-all-link" />
+                </div>
+            </div>
+        </p:panel>
+    </div>
+    
+    <!-- Estilos CSS -->
+    <style>
+        .notifications-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .notification-bell {
+            position: relative;
+            background: transparent !important;
+            border: none !important;
+            color: #6c757d;
+            font-size: 1.2rem;
+            padding: 8px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        
+        .notification-bell:hover {
+            background: #f8f9fa !important;
+            color: #007bff;
+        }
+        
+        .notification-bell.has-notifications {
+            color: #007bff;
+            animation: pulse 2s infinite;
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #dc3545;
+            color: white;
+            border-radius: 50%;
+            min-width: 18px;
+            height: 18px;
+            font-size: 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        
+        .notification-badge.hidden {
+            display: none;
+        }
+        
+        .notifications-panel {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 400px;
+            max-height: 500px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            overflow: hidden;
+        }
+        
+        .notifications-panel.hidden {
+            display: none;
+        }
+        
+        .notifications-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .notifications-title {
+            font-weight: 600;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .notifications-count {
+            background: #007bff;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .notifications-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .notifications-section {
+            padding: 10px 0;
+        }
+        
+        .section-title {
+            padding: 10px 15px 5px;
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 12px 15px;
+            border-bottom: 1px solid #f1f3f4;
+            transition: background-color 0.2s ease;
+        }
+        
+        .notification-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .notification-item.unread {
+            background: #f0f8ff;
+            border-left: 3px solid #007bff;
+        }
+        
+        .notification-icon {
+            margin-right: 12px;
+            font-size: 1.2rem;
+            margin-top: 2px;
+        }
+        
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .notification-title {
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        
+        .notification-message {
+            color: #6c757d;
+            font-size: 13px;
+            line-height: 1.4;
+            margin-bottom: 4px;
+            word-wrap: break-word;
+        }
+        
+        .notification-time {
+            color: #adb5bd;
+            font-size: 11px;
+        }
+        
+        .notification-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-left: 8px;
+        }
+        
+        .no-notifications {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+        
+        .no-notifications i {
+            font-size: 2rem;
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+        
+        .notifications-footer {
+            padding: 15px;
+            text-align: center;
+            border-top: 1px solid #dee2e6;
+            background: #f8f9fa;
+        }
+        
+        .view-all-link {
+            color: #007bff;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .view-all-link:hover {
+            text-decoration: underline;
+        }
+        
+        /* Prioridades */
+        .priority-alta .notification-icon {
+            color: #dc3545 !important;
+        }
+        
+        .priority-media .notification-icon {
+            color: #ffc107 !important;
+        }
+        
+        .priority-baja .notification-icon {
+            color: #28a745 !important;
+        }
+        
+        .priority-critica .notification-icon {
+            color: #6f42c1 !important;
+        }
+        
+        /* Animación */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .notifications-panel {
+                width: 320px;
+                right: -50px;
+            }
+        }
+    </style>
+</ui:composition>
+</html>
